@@ -221,3 +221,25 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# CSE382 local dataset
+data/raw/H2.csv
+
+# Trained machine learning artifacts
+artifacts/**/*.joblib
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Environment variables and secrets
+.env
+
+# IDE settings
+.vscode/
+
+# Temporary submission archives
+*.zip
