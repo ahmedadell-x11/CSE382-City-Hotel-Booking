@@ -59,7 +59,6 @@ NUMERIC_COLUMNS = [
     "Adults",
     "Children",
     "Babies",
-    "IsRepeatedGuest",
     "PreviousCancellations",
     "PreviousBookingsNotCanceled",
     "BookingChanges",
