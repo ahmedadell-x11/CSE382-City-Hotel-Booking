@@ -78,7 +78,7 @@ CATEGORICAL_COLUMNS = [
 ]
 
 
-MISSING_TOKENS = {"", "null", "nan", "none"}
+MISSING_TOKENS = {"", "null", "nan", "none", "na", "n/a"}
 
 
 def _validate_columns(columns: list[str]) -> None:
