@@ -526,3 +526,507 @@ def test_search_results_json_serializable(
     )
 
     assert json.loads(serialized) == result
+
+
+# Shared experiment logger tests.
+
+import csv
+
+from src.tuning.experiment_logger import (
+    RESULT_COLUMNS,
+    write_results,
+    write_search_results,
+)
+
+
+@pytest.fixture
+def logger_config(tmp_path):
+    """Use a temporary output directory for isolated tests."""
+
+    return {
+        "paths": {
+            "outputs": str(tmp_path),
+        },
+        "evaluation": {
+            "cv_folds": 5,
+        },
+    }
+
+
+@pytest.fixture
+def result_record():
+
+    return {
+        "experiment_id": (
+            "regression:ridge:baseline:"
+            "original:validation:supervised"
+        ),
+        "task": "regression",
+        "model": "ridge",
+        "configuration": "baseline",
+        "representation": "original",
+        "preprocessing": "schema_v1:scaled:sparse",
+        "parameters": {
+            "alpha": 1.0,
+        },
+        "evaluation_split": "validation",
+        "metrics": {
+            "mae": 10.0,
+            "mse": 150.0,
+            "rmse": 150.0 ** 0.5,
+            "r2": 0.85,
+        },
+        "training_time": 0.5,
+        "split_hash": "a" * 64,
+        "seed": 42,
+        "sample_id": "supervised",
+    }
+
+
+@pytest.fixture
+def search_record():
+
+    return {
+        "task": "regression",
+        "model": "ridge",
+        "representation": "original",
+        "method": "grid",
+        "search_space": {
+            "alpha": [1.0],
+        },
+        "optimization_metric": "mae",
+        "best_params": {
+            "alpha": 1.0,
+        },
+        "best_cv_score": 10.0,
+        "fit_seconds": 0.8,
+        "split_hash": "a" * 64,
+        "candidates": [
+            {
+                "params": {
+                    "alpha": 1.0,
+                },
+                "mean_score": 10.0,
+                "std_score": 0.0,
+                "fold_scores": [
+                    10.0,
+                    10.0,
+                    10.0,
+                    10.0,
+                    10.0,
+                ],
+                "fit_seconds": 0.1,
+                "status": "ok",
+                "reason": None,
+            }
+        ],
+    }
+
+
+def test_write_results_csv(
+    logger_config,
+    result_record,
+    tmp_path,
+):
+    write_results(
+        "regression",
+        [result_record],
+        logger_config,
+    )
+
+    path = tmp_path / "regression" / "results.csv"
+
+    assert path.is_file()
+
+    with path.open(
+        encoding="utf-8",
+        newline="",
+    ) as file:
+
+        reader = csv.DictReader(file)
+
+        assert reader.fieldnames == RESULT_COLUMNS
+
+        rows = list(reader)
+
+    assert len(rows) == 1
+
+    assert json.loads(rows[0]["parameters"]) == (
+        result_record["parameters"]
+    )
+
+    assert json.loads(rows[0]["metrics"]) == (
+        result_record["metrics"]
+    )
+
+
+def test_results_deterministic_overwrite(
+    logger_config,
+    result_record,
+    tmp_path,
+):
+    second = deepcopy(result_record)
+
+    second["configuration"] = "tuned"
+
+    second["experiment_id"] = (
+        "regression:ridge:tuned:"
+        "original:validation:supervised"
+    )
+
+    write_results(
+        "regression",
+        [result_record, second],
+        logger_config,
+    )
+
+    path = tmp_path / "regression" / "results.csv"
+
+    original = path.read_bytes()
+
+    write_results(
+        "regression",
+        [second, result_record],
+        logger_config,
+    )
+
+    assert path.read_bytes() == original
+
+
+def test_duplicate_experiment_rejected(
+    logger_config,
+    result_record,
+):
+    with pytest.raises(
+        ValueError,
+        match="Duplicate experiment_id",
+    ):
+        write_results(
+            "regression",
+            [result_record, result_record],
+            logger_config,
+        )
+
+
+def test_invalid_result_fields(
+    logger_config,
+    result_record,
+):
+    del result_record["metrics"]
+
+    with pytest.raises(ValueError):
+        write_results(
+            "regression",
+            [result_record],
+            logger_config,
+        )
+
+
+def test_nonfinite_metric_rejected(
+    logger_config,
+    result_record,
+):
+    result_record["metrics"]["mae"] = np.nan
+
+    with pytest.raises(
+        ValueError,
+        match="NaN and Infinity",
+    ):
+        write_results(
+            "regression",
+            [result_record],
+            logger_config,
+        )
+
+
+def test_numpy_values_serialized(
+    logger_config,
+    result_record,
+    tmp_path,
+):
+    result_record["metrics"]["mae"] = np.float64(10.0)
+
+    result_record["seed"] = np.int64(42)
+
+    write_results(
+        "regression",
+        [result_record],
+        logger_config,
+    )
+
+    path = tmp_path / "regression" / "results.csv"
+
+    with path.open(
+        encoding="utf-8",
+        newline="",
+    ) as file:
+
+        row = next(csv.DictReader(file))
+
+    assert json.loads(row["metrics"])["mae"] == 10.0
+
+    assert row["seed"] == "42"
+
+
+def test_write_search_json(
+    logger_config,
+    search_record,
+    tmp_path,
+):
+    write_search_results(
+        "regression",
+        [search_record],
+        logger_config,
+    )
+
+    path = tmp_path / "regression" / "search_results.json"
+
+    restored = json.loads(
+        path.read_text(encoding="utf-8")
+    )
+
+    assert restored == [search_record]
+
+
+def test_search_deterministic_overwrite(
+    logger_config,
+    search_record,
+    tmp_path,
+):
+    write_search_results(
+        "regression",
+        [search_record],
+        logger_config,
+    )
+
+    path = tmp_path / "regression" / "search_results.json"
+
+    original = path.read_bytes()
+
+    write_search_results(
+        "regression",
+        [search_record],
+        logger_config,
+    )
+
+    assert path.read_bytes() == original
+
+
+def test_duplicate_search_rejected(
+    logger_config,
+    search_record,
+):
+    with pytest.raises(
+        ValueError,
+        match="Duplicate search record",
+    ):
+        write_search_results(
+            "regression",
+            [search_record, search_record],
+            logger_config,
+        )
+
+
+def test_failed_candidate_requires_reason(
+    logger_config,
+    search_record,
+):
+    candidate = search_record["candidates"][0]
+
+    candidate["status"] = "failed"
+    candidate["mean_score"] = None
+    candidate["std_score"] = None
+    candidate["reason"] = None
+
+    with pytest.raises(
+        ValueError,
+        match="require a reason",
+    ):
+        write_search_results(
+            "regression",
+            [search_record],
+            logger_config,
+        )
+
+
+def test_failed_candidate_preserved(
+    logger_config,
+    search_record,
+    tmp_path,
+):
+    failed = deepcopy(
+        search_record["candidates"][0]
+    )
+
+    failed["params"] = {"alpha": -1.0}
+    failed["status"] = "failed"
+    failed["mean_score"] = None
+    failed["std_score"] = None
+    failed["fold_scores"] = [None] * 5
+    failed["reason"] = "Invalid alpha."
+
+    search_record["candidates"].append(failed)
+
+    search_record["search_space"]["alpha"].append(-1.0)
+
+    write_search_results(
+        "regression",
+        [search_record],
+        logger_config,
+    )
+
+    path = tmp_path / "regression" / "search_results.json"
+
+    restored = json.loads(
+        path.read_text(encoding="utf-8")
+    )
+
+    assert restored[0]["candidates"][1] == failed
+
+
+def test_prefixed_parameters_rejected(
+    logger_config,
+    result_record,
+):
+    result_record["parameters"] = {
+        "model__alpha": 1.0,
+    }
+
+    with pytest.raises(
+        ValueError,
+        match="unprefixed",
+    ):
+        write_results(
+            "regression",
+            [result_record],
+            logger_config,
+        )
+
+
+def test_classification_result(
+    logger_config,
+    result_record,
+    tmp_path,
+):
+    record = deepcopy(result_record)
+
+    record.update({
+        "task": "classification",
+        "model": "logistic_regression",
+        "experiment_id": (
+            "classification:logistic_regression:"
+            "baseline:original:validation:supervised"
+        ),
+        "parameters": {"C": 1.0},
+        "metrics": {
+            "accuracy": 0.8,
+            "precision": 0.75,
+            "recall": 0.75,
+            "f1": 0.75,
+            "roc_auc": 0.85,
+            "pr_auc": 0.8,
+            "confusion_matrix": [
+                [5, 1],
+                [1, 3],
+            ],
+        },
+    })
+
+    write_results(
+        "classification",
+        [record],
+        logger_config,
+    )
+
+    assert (
+        tmp_path / "classification" / "results.csv"
+    ).is_file()
+
+
+def test_dimensionality_reduction_result(
+    logger_config,
+    result_record,
+    tmp_path,
+):
+    record = deepcopy(result_record)
+
+    record.update({
+        "task": "dimensionality_reduction",
+        "representation": "pca",
+        "preprocessing": "schema_v1:scaled:dense",
+        "experiment_id": (
+            "dimensionality_reduction:ridge:"
+            "baseline:pca:validation:supervised"
+        ),
+    })
+
+    write_results(
+        "dimensionality_reduction",
+        [record],
+        logger_config,
+    )
+
+    assert (
+        tmp_path
+        / "dimensionality_reduction"
+        / "results.csv"
+    ).is_file()
+
+
+def test_clustering_search(
+    logger_config,
+    search_record,
+    tmp_path,
+):
+    record = deepcopy(search_record)
+
+    record.update({
+        "task": "clustering",
+        "model": "kmeans",
+        "method": "systematic",
+        "optimization_metric": "silhouette",
+        "search_space": {
+            "n_clusters": [2],
+        },
+        "best_params": {
+            "n_clusters": 2,
+        },
+        "best_cv_score": 0.8,
+        "candidates": [
+            {
+                "params": {"n_clusters": 2},
+                "mean_score": 0.8,
+                "std_score": None,
+                "fold_scores": [],
+                "fit_seconds": 0.2,
+                "status": "ok",
+                "reason": None,
+                "sample_id": "common_sample",
+                "metrics": {
+                    "silhouette": 0.8,
+                    "davies_bouldin": 0.2,
+                    "n_clusters": 2,
+                    "cluster_sizes": {
+                        "0": 2500,
+                        "1": 2500,
+                    },
+                },
+            }
+        ],
+    })
+
+    write_search_results(
+        "clustering",
+        [record],
+        logger_config,
+    )
+
+    path = (
+        tmp_path
+        / "clustering"
+        / "search_results.json"
+    )
+
+    assert json.loads(
+        path.read_text(encoding="utf-8")
+    ) == [record]
