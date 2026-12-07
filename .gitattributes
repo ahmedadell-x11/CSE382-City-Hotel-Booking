@@ -1,0 +1,2 @@
+# Preserve reproducible split file checksums
+data/splits/*.csv text eol=lf
