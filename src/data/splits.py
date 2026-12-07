@@ -267,11 +267,64 @@ def create_splits(
             raise ValueError(
                 f"Cancellation proportion differs in {name}."
             )
-
-    # Save sorted index files using UTF-8 and LF line endings.
+   
+    # Locate the shared split files.
     directory = _split_directory(config)
 
+    expected_paths = [
+        directory / filename
+        for filename in SPLIT_FILES.values()
+    ]
+
+    expected_paths.append(
+        directory / MANIFEST_FILE
+    )
+
+    # Protect existing splits against accidental replacement.
+    if any(path.exists() for path in expected_paths):
+
+        if not all(path.is_file() for path in expected_paths):
+
+            raise FileExistsError(
+                "Existing split files are incomplete. "
+                "Restore the canonical split files before continuing."
+            )
+
+        # Validate existing metadata, checksums and partitions.
+        saved = load_splits(config)
+
+        if (
+            saved["manifest"]["dataset_sha256"]
+            != dataset_sha256
+        ):
+
+            raise ValueError(
+                "Existing splits belong to a different dataset."
+            )
+
+        # Compare proposed assignments against saved assignments.
+        identical = all(
+            np.array_equal(
+                partitions[name].to_numpy(),
+                saved[name].to_numpy(),
+            )
+            for name in SPLIT_FILES
+        )
+
+        if not identical:
+
+            raise ValueError(
+                "Conflicting existing splits detected. "
+                "Refusing to overwrite the shared partitions."
+            )
+
+        # Existing splits are valid and identical.
+        # Return them without rewriting any files.
+        return saved
+
+    # No existing split files: create the initial partitions.
     directory.mkdir(parents=True, exist_ok=True)
+
 
     for name, filename in SPLIT_FILES.items():
         partitions[name].to_csv(

@@ -341,16 +341,35 @@ def _validate_task_config(
             raise ValueError("Invalid minimum cluster fraction.")
 
 
-def load_config(path: str = "config.yaml") -> dict:
-    """Load and validate the complete project configuration."""
 
-    config = _read_yaml(path)
+def _load_selected_tasks(
+    config: dict,
+    tasks: list[str],
+) -> dict:
+    """Load and validate only the requested task configurations."""
 
-    _validate_base_config(config)
+    if not isinstance(tasks, list):
+        raise ValueError("Tasks must be supplied as a list.")
+
+    if not all(isinstance(task, str) for task in tasks):
+        raise ValueError("Task names must be strings.")
+
+    if len(tasks) != len(set(tasks)):
+        raise ValueError("Duplicate requested tasks.")
+
+    unknown = set(tasks) - set(config["tasks"])
+
+    if unknown:
+        raise ValueError(
+            f"Unknown requested tasks: {sorted(unknown)}"
+        )
 
     config["task_settings"] = {}
 
-    for task, task_info in config["tasks"].items():
+    for task in tasks:
+
+        task_info = config["tasks"][task]
+
         settings = _read_yaml(task_info["config"])
 
         _validate_task_config(task, settings)
@@ -358,3 +377,30 @@ def load_config(path: str = "config.yaml") -> dict:
         config["task_settings"][task] = settings
 
     return config
+
+
+def load_config_for_tasks(
+    tasks: list[str],
+    path: str = "config.yaml",
+) -> dict:
+    """Load shared settings and explicitly requested task settings."""
+
+    config = _read_yaml(path)
+
+    _validate_base_config(config)
+
+    return _load_selected_tasks(config, tasks)
+
+
+def load_config(path: str = "config.yaml") -> dict:
+    """Load and strictly validate the complete project configuration."""
+
+    config = _read_yaml(path)
+
+    _validate_base_config(config)
+
+    return _load_selected_tasks(
+        config,
+        list(config["tasks"]),
+    )
+
