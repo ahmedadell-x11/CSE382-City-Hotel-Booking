@@ -1,0 +1,63 @@
+
+# CSE382 City Hotel Booking - Code Ownership
+
+# Default repository reviewers
+* @ahmedadell-x11 @mhassan022
+
+# Shared project foundation
+/src/data/ @ahmedadell-x11
+/src/utils/ @ahmedadell-x11
+/src/preprocessing/ @ahmedadell-x11
+/data/splits/ @ahmedadell-x11
+/config.yaml @ahmedadell-x11
+/requirements.txt @ahmedadell-x11
+/.gitignore @ahmedadell-x11
+/.gitattributes @ahmedadell-x11
+
+# Regression
+/src/regression/ @amzraouf-dot
+/config/regression.yaml @amzraouf-dot
+/tests/test_regression.py @amzraouf-dot
+
+# Classification
+/src/classification/ @ahmedmedhat556
+/config/classification.yaml @ahmedmedhat556
+/tests/test_classification.py @ahmedmedhat556
+
+# Clustering
+/src/clustering/ @Omar-Medhat1
+/config/clustering.yaml @Omar-Medhat1
+/tests/test_clustering.py @Omar-Medhat1
+
+# Dimensionality reduction and model comparison
+/src/features/ @mhassan022
+/src/dimensionality_reduction/ @mhassan022
+/config/dimensionality_reduction.yaml @mhassan022
+/src/evaluation/ @mhassan022
+/tests/test_evaluation.py @mhassan022
+
+# Shared evaluation and tuning utilities
+/src/evaluation/metrics.py @ahmedadell-x11
+/src/tuning/ @ahmedadell-x11
+
+# EDA and application
+/src/eda/ @HalaEltaweel-233
+/src/app/ @HalaEltaweel-233
+/src/inference/ @HalaEltaweel-233
+/main.py @HalaEltaweel-233
+/src/app/input_validation.py @ahmedadell-x11
+
+# Shared automated tests
+/tests/test_data.py @ahmedadell-x11
+/tests/test_splits.py @ahmedadell-x11
+/tests/test_preprocessing.py @ahmedadell-x11
+/tests/test_metrics.py @ahmedadell-x11
+/tests/test_tuning.py @ahmedadell-x11
+/tests/test_input_validation.py @ahmedadell-x11
+
+# Documentation and reports
+/README.md @ahmedadell-x11 @HalaEltaweel-233
+/reports/ @mhassan022 @HalaEltaweel-233
+
+# Repository governance and CI
+/.github/ @ahmedadell-x11 @mhassan022
