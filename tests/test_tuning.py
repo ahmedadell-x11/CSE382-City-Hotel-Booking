@@ -40,8 +40,8 @@ def search_config():
 
 
 @pytest.fixture
-def training_data():
-    """Synthetic data with five balanced CV folds."""
+def training_data(monkeypatch):
+    """Synthetic data with five balanced canonical CV folds."""
 
     X = pd.DataFrame({
         "feature_1": np.arange(20, dtype=float),
@@ -58,6 +58,21 @@ def training_data():
             np.arange(5),
             4,
         )
+    )
+
+    canonical_train = pd.DataFrame({
+        "row_id": X.index.to_numpy(copy=True),
+        "cv_fold": cv.test_fold.copy(),
+    })
+
+    def mock_load_splits(config):
+        return {
+            "train": canonical_train.copy(deep=True),
+        }
+
+    monkeypatch.setattr(
+        "src.tuning.search.load_splits",
+        mock_load_splits,
     )
 
     return X, y, cv
@@ -1030,3 +1045,201 @@ def test_clustering_search(
     assert json.loads(
         path.read_text(encoding="utf-8")
     ) == [record]
+
+
+
+# Canonical cross-validation verification tests.
+
+
+@pytest.mark.parametrize(
+    "case, expected_error",
+    [
+        ("wrong_ids", "Training row IDs"),
+        ("wrong_order", "Training row IDs"),
+        ("missing_rows", "Training row IDs"),
+        ("wrong_folds", "CV fold assignments"),
+    ],
+)
+def test_canonical_cv_mismatch_rejected(
+    ridge_pipeline,
+    training_data,
+    search_config,
+    case,
+    expected_error,
+):
+    X, y, cv = training_data
+
+    if case == "wrong_ids":
+
+        X = X.copy()
+        y = y.copy()
+
+        X.index = X.index + 100
+        y.index = X.index
+
+    elif case == "wrong_order":
+
+        X = X.iloc[::-1]
+        y = y.iloc[::-1]
+
+        cv = PredefinedSplit(
+            test_fold=cv.test_fold[::-1]
+        )
+
+    elif case == "missing_rows":
+
+        X = X.iloc[:-1]
+        y = y.iloc[:-1]
+
+        cv = PredefinedSplit(
+            test_fold=cv.test_fold[:-1]
+        )
+
+    elif case == "wrong_folds":
+
+        modified_folds = cv.test_fold.copy()
+
+        modified_folds[0] = 1
+
+        cv = PredefinedSplit(
+            test_fold=modified_folds
+        )
+
+    with pytest.raises(
+        ValueError,
+        match=expected_error,
+    ):
+        run_search(
+            ridge_pipeline,
+            {"model__alpha": [1.0]},
+            X,
+            y,
+            cv,
+            "neg_mean_absolute_error",
+            search_config,
+            method="grid",
+        )
+
+
+def test_canonical_split_integrity_error_propagates(
+    ridge_pipeline,
+    training_data,
+    search_config,
+    monkeypatch,
+):
+    X, y, cv = training_data
+
+    def corrupted_splits(config):
+        raise ValueError("Split checksum mismatch.")
+
+    monkeypatch.setattr(
+        "src.tuning.search.load_splits",
+        corrupted_splits,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Split checksum mismatch",
+    ):
+        run_search(
+            ridge_pipeline,
+            {"model__alpha": [1.0]},
+            X,
+            y,
+            cv,
+            "neg_mean_absolute_error",
+            search_config,
+            method="grid",
+        )
+
+
+def test_search_with_real_saved_split_files(tmp_path):
+    """Verify canonical search using actual temporary split files."""
+
+    import hashlib
+
+    from src.utils.config import load_config_for_tasks
+    from src.data.splits import create_splits
+
+    config = load_config_for_tasks([])
+
+    config["evaluation"]["n_jobs"] = 1
+
+    dataset_path = tmp_path / "H2.csv"
+
+    dataset_path.write_bytes(
+        b"synthetic dataset for canonical CV integration"
+    )
+
+    config["data"]["path"] = str(dataset_path)
+
+    config["split"]["directory"] = str(
+        tmp_path / "splits"
+    )
+
+    df = pd.DataFrame({
+        "row_id": np.arange(200, dtype=np.int64),
+        "IsCanceled": np.tile([0, 1], 100),
+    })
+
+    df.attrs["dataset_sha256"] = hashlib.sha256(
+        dataset_path.read_bytes()
+    ).hexdigest()
+
+    df.attrs["cleaning_policy"] = (
+        "deterministic_v1_drop_exact"
+    )
+
+    saved = create_splits(df, config)
+
+    train = saved["train"]
+
+    X = pd.DataFrame(
+        {
+            "feature_1": train["row_id"].to_numpy(
+                dtype=float
+            ),
+        },
+        index=train["row_id"].to_numpy(),
+    )
+
+    y = pd.Series(
+        2 * X["feature_1"] + 5,
+        index=X.index,
+    )
+
+    cv = PredefinedSplit(
+        test_fold=train["cv_fold"].to_numpy()
+    )
+
+    pipeline = Pipeline([
+        ("preprocess", StandardScaler()),
+        ("model", Ridge()),
+    ])
+
+    result = run_search(
+        pipeline,
+        {"model__alpha": [0.1, 1.0]},
+        X,
+        y,
+        cv,
+        "neg_mean_absolute_error",
+        config,
+        method="grid",
+    )
+
+    assert len(X) == 140
+
+    assert len(result["cv_results"]) == 2
+
+    assert result["best_params"]["alpha"] in [
+        0.1,
+        1.0,
+    ]
+
+    assert all(
+        candidate["status"] == "ok"
+        for candidate in result["cv_results"]
+    )
+
+    assert config["evaluation"]["final_test_locked"] is True
