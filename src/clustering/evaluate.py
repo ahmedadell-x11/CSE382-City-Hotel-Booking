@@ -1,14 +1,15 @@
 """Clustering evaluation and baseline result generation."""
 
 import hashlib
+from time import perf_counter
 
-import numpy as np
 import pandas as pd
 
 from src.utils.config import PROJECT_ROOT, load_config_for_tasks
 from src.evaluation.metrics import clustering_metrics
 from src.tuning.experiment_logger import write_results
-from src.clustering.train import train_model, get_common_sample
+from src.clustering.train import prepare_data
+from src.clustering.models import get_model
 
 
 def evaluate_model(
@@ -24,31 +25,24 @@ def evaluate_model(
     return clustering_metrics(X, labels)
 
 
-def run_baseline(config: dict) -> dict:
-    """Train and evaluate the Milestone 1 K-Means baseline."""
+def run_baselines(config: dict) -> list[dict]:
+    """Evaluate all three baseline clustering algorithms."""
 
-    algorithm = "kmeans"
+    algorithms = [
+        "kmeans",
+        "gmm",
+        "agglomerative"
+    ]
+
     configuration = "baseline"
     sample_id = "common_sample"
 
-    result = train_model(algorithm, config)
+    settings = config["task_settings"]["clustering"]
 
-    X = get_common_sample(config)
-
-    if not np.array_equal(
-        X.index.to_numpy(),
-        result["row_ids"]
-    ):
-        raise ValueError("Sample row IDs do not match.")
-
-    X_transformed = result["preprocessor"].transform(X)
-
-    metrics = evaluate_model(
-        X_transformed,
-        result["labels"],
-        algorithm,
-        configuration=configuration,
-        sample_id=sample_id
+    # Prepare the common sample once for all algorithms.
+    X, X_transformed, preprocessor = prepare_data(
+        config,
+        full_data=False
     )
 
     output_dir = (
@@ -63,65 +57,128 @@ def run_baseline(config: dict) -> dict:
         sample_path.read_bytes()
     ).hexdigest()
 
-    record = {
-        "experiment_id":
-            "clustering:kmeans:baseline:original:"
-            "cluster_sample:common_sample",
+    records = []
+    all_assignments = []
 
-        "task": "clustering",
-        "model": algorithm,
-        "configuration": configuration,
-        "representation": "original",
-        "preprocessing": "schema_v1:scaled:dense",
-        "parameters": result["model"].get_params(),
-        "evaluation_split": result["scope"],
-        "metrics": metrics,
-        "training_time": result["fit_seconds"],
-        "split_hash": sample_hash,
-        "seed": config["project"]["random_state"],
-        "sample_id": sample_id
-    }
+    for algorithm in algorithms:
 
-    write_results("clustering", [record], config)
+        print(f"\nTraining {algorithm} baseline...", flush=True)
 
-    assignments = pd.DataFrame({
-        "row_id": result["row_ids"],
-        "algorithm": algorithm,
-        "configuration": configuration,
-        "sample_id": sample_id,
-        "label": result["labels"]
-    })
+        model = get_model(algorithm, config)
 
-    assignments.to_csv(
+        # Measure model fitting time.
+        start_time = perf_counter()
+
+        model.fit(X_transformed)
+
+        fit_seconds = perf_counter() - start_time
+
+        # Extract cluster assignments.
+        if hasattr(model, "labels_"):
+            labels = model.labels_
+        else:
+            labels = model.predict(X_transformed)
+
+        # Evaluate the clustering partition.
+        metrics = evaluate_model(
+            X_transformed,
+            labels,
+            algorithm,
+            configuration=configuration,
+            sample_id=sample_id
+        )
+
+        record = {
+            "experiment_id":
+                f"clustering:{algorithm}:baseline:"
+                "original:cluster_sample:common_sample",
+
+            "task": "clustering",
+            "model": algorithm,
+            "configuration": configuration,
+            "representation": "original",
+            "preprocessing": "schema_v1:scaled:dense",
+            "parameters": model.get_params(),
+            "evaluation_split": "cluster_sample",
+            "metrics": metrics,
+            "training_time": fit_seconds,
+            "split_hash": sample_hash,
+            "seed": config["project"]["random_state"],
+            "sample_id": sample_id
+        }
+
+        records.append(record)
+
+        assignments = pd.DataFrame({
+            "row_id": X.index.to_numpy(),
+            "algorithm": algorithm,
+            "configuration": configuration,
+            "sample_id": sample_id,
+            "label": labels
+        })
+
+        all_assignments.append(assignments)
+
+        print("Silhouette Score:", metrics["silhouette"])
+        print("Davies-Bouldin Index:", metrics["davies_bouldin"])
+        print("Number of clusters:", metrics["n_clusters"])
+        print("Cluster sizes:", metrics["cluster_sizes"])
+        print("Training time:", fit_seconds, "seconds")
+
+        if hasattr(model, "converged_"):
+            print("Converged:", model.converged_)
+
+        # Check for undersized clusters.
+        for label, size in metrics["cluster_sizes"].items():
+
+            fraction = size / len(labels)
+
+            if fraction < settings["min_cluster_fraction"]:
+
+                print(
+                    f"Warning: Cluster {label} contains "
+                    f"only {fraction:.2%} of the sample."
+                )
+
+    # Save all baseline results together.
+    write_results("clustering", records, config)
+
+    combined_assignments = pd.concat(
+        all_assignments,
+        ignore_index=True
+    )
+
+    combined_assignments.to_csv(
         output_dir / "cluster_assignments.csv",
         index=False,
         lineterminator="\n"
     )
 
-    print("K-Means baseline evaluation")
-    print("Silhouette Score:", metrics["silhouette"])
-    print("Davies-Bouldin Index:", metrics["davies_bouldin"])
-    print("Number of clusters:", metrics["n_clusters"])
-    print("Cluster sizes:", metrics["cluster_sizes"])
-    print("Training time:", result["fit_seconds"])
-    print("Sample SHA-256:", sample_hash)
+    # Display baseline comparison.
+    comparison = pd.DataFrame([
+        {
+            "Algorithm": record["model"],
+            "Silhouette": record["metrics"]["silhouette"],
+            "Davies-Bouldin": record["metrics"]["davies_bouldin"],
+            "Clusters": record["metrics"]["n_clusters"],
+            "Training time (s)": record["training_time"]
+        }
+        for record in records
+    ])
 
-    minimum_fraction = config["task_settings"][
-        "clustering"
-    ]["min_cluster_fraction"]
+    print("\nBaseline comparison:\n")
 
-    for label, size in metrics["cluster_sizes"].items():
-        fraction = size / len(result["labels"])
+    print(comparison.round(6).to_string(index=False))
 
-        if fraction < minimum_fraction:
-            print(
-                f"Warning: Cluster {label} contains "
-                f"only {fraction:.2%} of the sample."
-            )
+    print("\nSample SHA-256:", sample_hash)
+    print("Total assignments:", len(combined_assignments))
+    print("All baseline results saved successfully.")
 
-    return record
+    return records
 
 
 if __name__ == "__main__":
+
     config = load_config_for_tasks(["clustering"])
-    run_baseline(config)
+
+    run_baselines(config)
