@@ -116,3 +116,92 @@ def train_model(
         "fit_seconds": fit_seconds,
         "scope": "cluster_full" if full_data else "cluster_sample"
     }
+
+def fit_full_kmeans(config: dict) -> dict:
+    """Refit the selected K-Means configuration on all eligible bookings."""
+
+    import json
+    import joblib
+    import numpy as np
+
+    from sklearn.pipeline import Pipeline
+
+    output_dir = (
+        PROJECT_ROOT
+        / config["paths"]["outputs"]
+        / "clustering"
+    )
+
+    search_results = json.loads(
+        (output_dir / "search_results.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    kmeans_search = next(
+        record for record in search_results
+        if record["model"] == "kmeans"
+    )
+
+    best_params = kmeans_search["best_params"]
+
+    if not best_params or kmeans_search["best_cv_score"] is None:
+        raise ValueError(
+            "No valid optimized K-Means configuration."
+        )
+
+    print("Selected parameters:", best_params)
+    print("Training K-Means on all eligible bookings...")
+
+    result = train_model(
+        "kmeans",
+        config,
+        params=best_params,
+        full_data=True
+    )
+
+    # Combine the fitted preprocessing and fitted estimator.
+    pipeline = Pipeline([
+        ("preprocess", result["preprocessor"]),
+        ("model", result["model"])
+    ])
+
+    artifact_dir = (
+        PROJECT_ROOT
+        / config["paths"]["artifacts"]
+        / "clustering"
+    )
+
+    artifact_dir.mkdir(parents=True, exist_ok=True)
+
+    artifact_path = artifact_dir / "kmeans.joblib"
+
+    joblib.dump(pipeline, artifact_path)
+
+    # Reload and verify the saved pipeline.
+    loaded_pipeline = joblib.load(artifact_path)
+
+    sample = get_common_sample(config)
+
+    original_predictions = pipeline.predict(sample)
+    loaded_predictions = loaded_pipeline.predict(sample)
+
+    np.testing.assert_array_equal(
+        original_predictions,
+        loaded_predictions
+    )
+
+    labels, counts = np.unique(
+        result["labels"],
+        return_counts=True
+    )
+
+    print("\nFull-data K-Means results:")
+    print("Number of bookings:", len(result["labels"]))
+    print("Number of clusters:", len(labels))
+    print("Cluster sizes:", dict(zip(labels.tolist(), counts.tolist())))
+    print("Training time:", result["fit_seconds"])
+    print("Artifact:", artifact_path)
+    print("Artifact reload verification passed.")
+
+    return result
