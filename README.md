@@ -19,7 +19,7 @@ to implement the following machine learning tasks:
 
 | Name | Responsibility | Development Branch |
 |---|---|---|
-| Ahmed Adel Galal | Project Foundation, Data Pipelines, Shared Utilities and CI | `adel/foundation` |
+| Ahmed Adel Galal | Project Foundation, Data Pipelines, Shared Utilities and Testing | `adel/foundation` |
 | Ahmed Mokhtar Zahed | Regression | `mokhtar/regression` |
 | Ahmed Medhat Fawzy | Classification | `fawzy/classification` |
 | Omar Medhat Hamdy | Clustering | `omar/clustering` |
@@ -28,13 +28,16 @@ to implement the following machine learning tasks:
 
 ## Repository
 
+Original repository (historical reference):
 https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking
+
+Repository access is currently under investigation. The verified active
+GitHub URL and submitted commit SHA must be recorded before final submission.
 
 ## Repository Structure
 
 | Directory / File | Purpose |
 |---|---|
-| `.github/` | GitHub Actions, code ownership and pull request template |
 | `config/` | Task-specific configurations |
 | `config.yaml` | Shared project configuration |
 | `data/` | Raw dataset and canonical split indices |
@@ -59,13 +62,9 @@ The project uses:
 
 ### Windows PowerShell Setup
 
-Clone the repository and switch to the integration branch:
-
-```powershell
-git clone https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking.git
-cd CSE382-City-Hotel-Booking
-git switch develop
-```
+Open PowerShell in your existing local project directory.
+Use the verified team repository URL for new clones once authorized
+repository access is restored.
 
 Verify that Python 3.12.0 is installed:
 
@@ -77,9 +76,11 @@ Create and activate the virtual environment:
 
 ```powershell
 python -m venv .venv
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 .\.venv\Scripts\Activate.ps1
 ```
+
+If script activation is blocked, use `.\.venv\Scripts\python.exe`
+instead of `python` in the commands below.
 
 Install and verify the project dependencies:
 
@@ -398,24 +399,15 @@ Foundation tests use synthetic datasets, temporary
 files and controlled fixtures. The original H2
 dataset is not required to execute these tests.
 
-## Continuous Integration
+## Local Verification
 
-GitHub Actions automatically executes the automated
-test suite using Python 3.12.0 on:
+The foundation previously passed automated checks on Windows and Ubuntu.
+Remote CI is no longer part of the current development workflow. Run the
+local test suite before submitting changes for peer review:
 
-- Ubuntu 22.04.
-- Windows.
-
-The workflow is defined in:
-
-`.github/workflows/tests.yml`
-
-The workflow executes on pushes and pull requests
-targeting the shared integration branches, according
-to its configured event triggers.
-
-Both operating-system jobs have completed successfully
-during foundation verification.
+```powershell
+python -m pytest tests/ -q
+```
 
 ## Implementation Contract
 
@@ -451,24 +443,19 @@ All members should:
 4. Run relevant automated tests.
 5. Open a pull request targeting develop.
 6. Obtain approval from another teammate.
-7. Ensure automated checks pass before merging.
+7. Confirm local tests pass before merging.
 8. Preserve individual commit history using merge commits.
 
-To synchronize a personal development branch, first
-save and commit any existing changes, then execute:
+When authorized repository access is available, synchronize a personal
+development branch after saving and committing existing changes:
 
 ```powershell
 git fetch origin
 git merge origin/develop
 ```
 
-Repository ownership rules are defined in:
-
-`.github/CODEOWNERS`
-
-Pull requests should follow the standardized checklist:
-
-`.github/PULL_REQUEST_TEMPLATE.md`
+Module ownership and independent manual reviewers follow the corrected
+team handbook. Share actual test results with the reviewer.
 
 ## Repository Hygiene
 
@@ -501,7 +488,6 @@ The foundation quality-assurance work includes:
 - Deterministic experiment logging.
 - Booking input validation.
 - Automated foundation tests.
-- Cross-platform GitHub Actions CI.
 
 Task-specific model experiments, final model selection,
 application commands and final experimental results

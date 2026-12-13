@@ -922,8 +922,8 @@ python -m pytest tests/ -q
 The verified foundation test suite contains
 172 passing automated tests.
 
-GitHub Actions tests the shared implementation
-on Windows and Ubuntu using Python 3.12.0.
+Run the test suite locally using Python 3.12.0 before
+requesting peer review. Previous remote CI runs are historical evidence.
 
 Task-specific module contracts and final application
 commands will be documented and verified by the

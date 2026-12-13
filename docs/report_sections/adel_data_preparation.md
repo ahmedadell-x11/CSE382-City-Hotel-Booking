@@ -456,19 +456,15 @@ Additional actual-dataset integration checks verified:
 - Rejection of incorrect fold assignments.
 - Booking validation and temporary model inference.
 
-## 13. Continuous Integration and Repository Governance
+## 13. Testing and Repository Collaboration
 
-GitHub Actions was configured to execute the automated test suite using Python 3.12.0 on Ubuntu 22.04 and Windows.
+During foundation verification, GitHub Actions ran the automated test suite using Python 3.12.0 on Ubuntu 22.04 and Windows. Both operating-system jobs completed successfully.
 
-Both operating-system jobs completed successfully during foundation verification.
+The workflow used pinned dependencies and read-only repository permissions. CODEOWNERS and a pull request template were also implemented during the original development phase.
 
-The workflow uses pinned dependencies and read-only repository permissions.
+The current local-first workflow removes these optional automation and governance files as a precautionary simplification during repository access recovery. This change does not establish that the removed files caused the account restrictions.
 
-CODEOWNERS and a standardized pull request template were implemented to improve module ownership, review responsibilities and contribution documentation.
-
-Development follows individual branches, peer-reviewed pull requests and merge commits that preserve identifiable contribution history.
-
-Branch protection configuration and complete team-wide CI verification remain part of the integration process.
+The team retains individual branches, local tests, manual peer review and genuine Git contribution history. Complete integrated verification remains necessary.
 
 ## 14. Reproducibility Instructions
 
@@ -518,9 +514,11 @@ At this checkpoint, 27 individual development commits had been created, includin
 
 Final contribution evidence and the submitted commit revision must be updated when preparing the complete project submission.
 
-Repository:
+Original repository (historical reference):
 
 https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking
+
+The verified active repository URL and submitted revision will be recorded after authorized access is restored.
 
 ## 16. Limitations and Integration Status
 
