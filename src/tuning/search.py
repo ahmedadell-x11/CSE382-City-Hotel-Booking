@@ -6,6 +6,7 @@ from time import perf_counter
 import numpy as np
 import pandas as pd
 
+from src.data.splits import load_splits
 from sklearn.base import clone
 from sklearn.metrics import make_scorer, f1_score
 from sklearn.model_selection import (
@@ -21,6 +22,46 @@ SCORING_METRICS = {
     "neg_mean_absolute_error": "mae",
     "f1": "f1",
 }
+
+
+def _validate_canonical_cv(
+    X: pd.DataFrame,
+    cv: PredefinedSplit,
+    config: dict,
+) -> None:
+    """Verify training rows and CV folds against canonical splits."""
+
+    saved = load_splits(config)
+
+    canonical_train = saved["train"]
+
+    expected_ids = canonical_train["row_id"].to_numpy()
+
+    supplied_ids = X.index.to_numpy()
+
+    if not pd.api.types.is_integer_dtype(X.index.dtype):
+        raise ValueError(
+            "Training index must contain integer row IDs."
+        )
+
+    if not np.array_equal(supplied_ids, expected_ids):
+        raise ValueError(
+            "Training row IDs do not match the canonical "
+            "training partition in its saved order."
+        )
+
+    expected_folds = canonical_train["cv_fold"].to_numpy()
+
+    supplied_folds = np.asarray(cv.test_fold)
+
+    if not np.array_equal(
+        supplied_folds,
+        expected_folds,
+    ):
+        raise ValueError(
+            "CV fold assignments do not match the "
+            "canonical saved training folds."
+        )
 
 
 def _validate_search_inputs(
@@ -107,6 +148,9 @@ def _validate_search_inputs(
         raise ValueError(
             "The final test set must remain locked during tuning."
         )
+
+    # Verify the actual canonical training rows and folds.
+    _validate_canonical_cv(X, cv, config)
 
     if not isinstance(search_space, dict) or not search_space:
         raise ValueError("Search space cannot be empty.")
