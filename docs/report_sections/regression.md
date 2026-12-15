@@ -1,9 +1,13 @@
+
 # Regression Component — Milestone 1
 
 - **Author:** Ahmed Mokhtar Zahed
 - **Project:** CSE382 — City Hotel Booking Demand
 - **Development branch:** `mokhtar/regression`
-- **Verified implementation revision:** `3e802f8`
+- **Original verified implementation revision:** `3e802f8`
+- **Synchronized implementation revision:** `d74d083`
+- **Post-review verified implementation revision:** `d356ab2`
+- **Independent review:** Pull Request #5; final approval pending
 
 ## 1. Regression Objective and Prediction Point
 
@@ -29,7 +33,9 @@ The preliminary audit covers all 31 original source fields: 18 approved predicto
 
 The historical variables must refer to events preceding the current booking. Planned stay dates, durations and guest counts are assumed to reflect initial reservation information. The reserved room type is used instead of the eventual assigned room type.
 
-The full field-level audit, including availability, role, decision, risk and justification, is maintained in [`docs/leakage/regression.csv`](../leakage/regression.csv). The configured schema matches this audit. The audit is implemented and locally verified; formal peer-review approval remains pending at this checkpoint.
+The full field-level audit, including availability, role, decision, risk and justification, is maintained in [`docs/leakage/regression.csv`](../leakage/regression.csv). The configured schema matches this audit.
+
+The audit is implemented and locally verified. Mohammed Hassan's independent implementation and preliminary leakage-integrity review of Pull Request #5 at revision `d74d083` confirmed consistency between the complete 31-column leakage audit and the approved 18-feature regression schema. No current data leakage was identified in the reviewed implementation. Final pull request approval remains pending independent execution of the corrected test suite.
 
 ## 3. Data Preparation and Evaluation Protocol
 
@@ -147,11 +153,95 @@ All five folds remain included in official evaluation. Detailed numerical eviden
 
 The unconstrained Ridge model produces 194 negative predictions in training (0.52%) and 50 in validation (0.62%). Such estimates may be unsuitable for a practical pricing application. Predictions were not clipped or otherwise modified for evaluation. Additional limitations include retrospective feature availability, sensitivity to unusual targets and the restricted expressiveness of a linear model. The random split does not establish performance on a future chronological booking cohort.
 
-The 34 regression-specific Pytest cases use synthetic canonical partitions and temporary output directories to verify model construction, parameter validation, training-only preprocessing, CV alignment, independent metric calculations, evaluation without refitting, test-lock enforcement, persistence, overwrite protection and figure generation. All 34 tests passed; the complete local suite of 206 tests (172 foundation and 34 regression) also passed on Python 3.12.10 with scikit-learn 1.5.2. The full run took 11.51 seconds and reported 15 nonblocking third-party warnings. Tests did not modify the official regression outputs.
+The original 34 regression-specific Pytest cases use synthetic canonical partitions and temporary output directories to verify model construction, parameter validation, training-only preprocessing, CV alignment, independent metric calculations, evaluation without refitting, test-lock enforcement, persistence, overwrite protection and figure generation.
+
+At the original implementation checkpoint `3e802f8`, all 34 tests passed; the complete local suite of 206 tests (172 foundation and 34 regression) also passed on Python 3.12.10 with scikit-learn 1.5.2. The full run took 11.51 seconds and reported 15 nonblocking third-party warnings. Tests did not modify the official regression outputs.
 
 A small discrepancy was observed between sequential and two-worker CV during diagnostic development. The diagnostic implementation was corrected to use the same configured CV execution protocol as the official baseline and reuse the fitted fold estimators. The corrected diagnostic metrics matched the official baseline at full recorded precision in the verified run. The precise underlying numerical mechanism was not established. Permanent integration tests cover both worker configurations.
 
 These checks establish software behavior under the tested conditions, not guaranteed predictive accuracy on future bookings.
+
+### 7.1 Post-Foundation Synchronization
+
+Following the restoration of GitHub collaboration, the regression branch was synchronized with shared foundation revision `790aa85` through merge commit `729b279`.
+
+The strengthened shared experiment logger introduced stricter validation of canonical split identities. The regression test fixtures were updated to use isolated synthetic split manifests consistent with the synthetic experiment records. This compatibility correction was committed as `d74d083`.
+
+The existing Ridge experimental records were checked against the canonical split identity and updated logger requirements without retraining the official model or modifying the saved results.
+
+The complete project test suite passed with 228 tests, including all 34 regression-specific tests. The regression suite completed in 7.17 seconds and the complete suite in 9.70 seconds.
+
+The implementation was subsequently published through [Pull Request #5](https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking/pull/5), targeting the shared `develop` branch.
+
+### 7.2 Independent Implementation Review
+
+Mohammed Hassan conducted an independent implementation, experimental evidence and preliminary leakage-integrity review of revision `d74d083`.
+
+The review verified:
+
+- Consistency between the complete leakage audit and the approved regression feature schema.
+- Correct exclusion of the target and leakage-prone variables.
+- Configuration-driven Ridge model construction.
+- Training-only preprocessing and canonical five-fold cross-validation.
+- Feature-target alignment and evaluation without refitting.
+- Consistent canonical split identity.
+- Independent recalculation of all four recorded CV mean metrics.
+- Consistency between experimental and diagnostic results.
+- Appropriate interpretation and retention of the extreme ADR observation.
+- Separation of training diagnostics from official evaluation records.
+- Final-test protection and meaningful automated test coverage.
+
+The reviewer identified no current data leakage or numerical inconsistencies in the reviewed experimental evidence.
+
+Two findings were raised:
+
+| Finding | Severity | Local resolution |
+|---|---|---|
+| R1: Frozen validation result protection | Medium | Added a baseline execution guard and four automated test cases. |
+| R2: Documentation synchronization | Low | Supplemented the historical report with synchronized implementation and verification evidence. |
+
+Both corrections preserve the original experimental methodology and results.
+
+### 7.3 Frozen Selection Protection
+
+The baseline runner now checks for `selection.json` in the configured regression output directory before loading canonical splits, constructing the model pipeline, performing cross-validation, training or modifying experimental outputs.
+
+The presence of this file is conservatively treated as a frozen selection marker. Baseline execution raises `PermissionError` when the marker exists, including when its contents are empty or malformed.
+
+This protection complements the existing final-test lock and protection against overwriting unrelated experiment records.
+
+The four additional automated test cases cover:
+
+- Frozen selection before final-test evaluation.
+- Frozen selection after final-test evaluation.
+- Malformed selection metadata.
+- Empty selection metadata.
+
+Each case verifies that data loading, model construction, training, evaluation and result writing are prevented. Existing files and directories are checked for preservation, including byte-for-byte comparison of file contents. Configuration immutability is also verified.
+
+The correction was committed as `d356ab2`.
+
+The existence-based guard protects sequential baseline execution. Its compatibility with the final M2 selection infrastructure must be confirmed during integration; it is not a concurrent file-locking mechanism.
+
+### 7.4 Verification History
+
+| Checkpoint | Revision | Regression tests passed | Complete suite passed | Full suite duration |
+|---|---|---:|---:|---:|
+| Original M1 implementation | `3e802f8` | 34 | 206 | 11.51 s |
+| Post-foundation synchronization | `d74d083` | 34 | 228 | 9.70 s |
+| Post-review freeze correction | `d356ab2` | 38 | 232 | 11.17 s |
+
+The post-review targeted verification passed all nine selected tests in 2.58 seconds. The complete regression suite passed all 38 tests in 7.26 seconds, and the complete project suite passed all 232 tests in 11.17 seconds.
+
+All verification used Python 3.12.10 and the pinned project dependencies, including scikit-learn 1.5.2. The Python patch version differs from the exact Python 3.12.0 version specified in the shared environment documentation.
+
+The complete post-review suite reported 15 nonblocking third-party warnings: Matplotlib/Pyparsing deprecation warnings and a Joblib physical CPU-core detection warning on Windows.
+
+Git diff inspection confirmed that the freeze-protection correction modified only the regression baseline runner and regression-specific test file. All original regression tests were preserved. The official regression experimental outputs and shared configuration remained unchanged.
+
+The original Ridge metrics, training times, diagnostic figures and canonical split identity therefore remain the reference M1 experimental evidence.
+
+The final test partition remains locked and unused for model selection. Local implementation correction verification is complete; independent retesting, final pull request approval and authorized integration remain pending.
 
 ## 8. Reproducibility and Individual Contributions
 
@@ -166,9 +256,31 @@ python -m pytest tests/ -q
 
 The experiment commands regenerate their respective outputs; fitting times can vary across runs. The committed reference results should be preserved for reporting. The automated tests use temporary output paths.
 
+Baseline reproduction is permitted only during the authorized development stage, while the final test partition remains locked and no regression selection marker exists. After model selection has been frozen, the baseline runner rejects execution to preserve the experimental evidence used for selection.
+
+The selection marker must not be removed merely to bypass this protection. Diagnostic regeneration should likewise be avoided after selection freeze unless explicitly authorized through the agreed reproducibility procedure.
+
+For software verification without regenerating official experimental outputs, execute:
+
+```powershell
+python -m pip check
+python -m pytest tests/test_regression.py -q
+python -m pytest tests/ -q
+```
+
+The freeze-protection functionality can be verified independently using:
+
+```powershell
+python -m pytest tests/test_regression.py -q -k "baseline_refuses_frozen_selection"
+```
+
+The expected result at revision `d356ab2` is four passing freeze-protection test cases.
+
 Canonical split SHA-256:
 
 `48c94477bf56ce246d372cf80f73ec4f911017e6b7eed12bd24c53d8a1539fcd`
+
+### Individual Contributions
 
 | Commit | Individual contribution |
 |---|---|
@@ -181,14 +293,27 @@ Canonical split SHA-256:
 | `07e1db5` | Reproducible baseline and saved results |
 | `2a53765` | Residual diagnostics and evaluation figures |
 | `3e802f8` | Regression-specific automated tests |
+| `82e37cf` | M1 regression report and experimental interpretation |
+| `d74d083` | Synthetic split-manifest isolation for strengthened logger compatibility |
+| `d356ab2` | Frozen selection protection and four additional automated test cases |
 
-The regression component also contributed a review of the shared metrics, tuning and logging interfaces (R1), accepted by the foundation owner. This section describes the verified personal-branch implementation; formal feature-audit peer review and reviewed integration remain outstanding.
+The regression component also contributed a review of the shared metrics, tuning and logging interfaces, accepted by the foundation owner.
+
+The implementation was synchronized with the updated shared foundation through merge commit `729b279` and published through Pull Request #5.
+
+The independent regression review confirmed the functional and preliminary leakage-control objectives. The requested freeze protection and documentation synchronization corrections are included in the local implementation and this report. Independent retesting, final approval and authorized integration remain outstanding.
 
 ## 9. Remaining Milestone 2 Work
 
-M2 will extend the regression comparison to Ridge, Decision Tree and Random Forest, each in untuned and hyperparameter-tuned configurations. The approved search spaces are already defined in `config/regression.yaml`; the additional model constructors and tuning experiments remain to be implemented. Model comparisons will use the same canonical partitions and primary MAE criterion, with an original-feature versus PCA comparison coordinated with the dimensionality-reduction owner.
+M2 will extend the regression comparison to Ridge, Decision Tree and Random Forest, each in untuned and hyperparameter-tuned configurations. The approved search spaces are already defined in `config/regression.yaml`; the additional model constructors and tuning experiments remain to be implemented.
 
-The selection decision must be frozen before authorized final-test evaluation. The selected pipeline and metadata will be saved locally for inference and integrated into the final CLI, with further tests, documented reproducibility and final report results. The final test partition remains locked at the M1 checkpoint.
+Model comparisons will use the same canonical partitions and primary MAE criterion, with an original-feature versus PCA comparison coordinated with the dimensionality-reduction owner.
+
+The selection decision must be frozen before authorized final-test evaluation. The baseline execution guard introduced during M1 review provides preliminary protection for frozen regression evidence. All subsequent training, tuning, comparison and final-evaluation workflows must remain consistent with the agreed shared selection and test-lock contracts.
+
+The selected pipeline and metadata will be saved locally for inference and integrated into the final CLI, with further tests, documented reproducibility and final report results.
+
+The final test partition remains locked at the M1 checkpoint.
 
 ## References
 
