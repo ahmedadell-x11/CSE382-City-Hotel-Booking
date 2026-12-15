@@ -346,7 +346,7 @@ The logging implementation supports:
 - Metric dictionaries.
 - Candidate parameters and fold scores.
 - Training and search runtimes.
-- Dataset split or sample checksums.
+- Canonical supervised split checksums, independent clustering sample hashes and separate sample identifiers.
 - Failed-candidate documentation.
 - Deterministic record ordering.
 - Duplicate-record validation.
@@ -354,6 +354,8 @@ The logging implementation supports:
 The logger overwrites complete result files rather than appending duplicate experiment records.
 
 Nonfinite JSON values such as NaN and Infinity are rejected.
+
+Following Mokhtar's independent R1 review of revision `aa32192`, the logger was strengthened to validate lowercase SHA-256 format and match nonempty supervised records' split hashes against the configured canonical manifest. Following Mohammed's PR #4 review, clustering records retain independent sample hashes with format validation only and do not require the supervised manifest. The clustering owner remains responsible for verifying sample identity. This checks recorded supervised identity, while the split loader verifies dataset and partition files. Search logging now requires the reported best parameters and finite score to match an optimal successful candidate, minimizing MAE or maximizing F1/silhouette. Ties are accepted within numerical tolerance. Successful supervised candidate means and population standard deviations must match finite fold scores; successful clustering candidate means must match recorded silhouette scores. Training metrics remain separate diagnostics; the shared supervised comparison schema is restricted to CV, validation and authorized final test evaluation. Public signatures and result field layouts remain unchanged.
 
 Experiment owners remain responsible for supplying complete and scientifically valid result records.
 
@@ -437,11 +439,11 @@ The shared foundation includes automated tests for normal operation, invalid inp
 | Dataset splitting and leakage safeguards | 17 |
 | Feature schema and preprocessing | 37 |
 | Evaluation metrics | 21 |
-| Hyperparameter search and experiment logging | 38 |
+| Hyperparameter search and experiment logging | 55 |
 | Booking input validation | 42 |
-| **Total** | **172** |
+| **Total** | **189** |
 
-All 172 foundation tests passed locally.
+All 189 foundation tests passed locally at revision `15ce2cd`, including 17 additional logger validation tests. Mokhtar independently reported 59 targeted tests and all 172 earlier foundation tests passing at revision `aa32192`, with no blocking findings. This review is distinct from final integrated verification. The PR #4 follow-up adds five test cases for clustering compatibility and candidate-score evidence, with an expected total of 194 subject to verification in the pinned environment.
 
 The tests use controlled synthetic datasets, temporary files and mocked dependencies where appropriate.
 
@@ -462,7 +464,7 @@ During foundation verification, GitHub Actions ran the automated test suite usin
 
 The workflow used pinned dependencies and read-only repository permissions. CODEOWNERS and a pull request template were also implemented during the original development phase.
 
-The current local-first workflow removes these optional automation and governance files as a precautionary simplification during repository access recovery. This change does not establish that the removed files caused the account restrictions.
+During repository access recovery, these optional automation and governance files were removed as a precautionary simplification. GitHub Support confirmed restoration of the repository owner's account on December 15, 2026. No particular project file was identified as the cause of the restriction. The team is returning to the original GitHub repository with Actions disabled and independent manual PR reviews supported by local tests. Verified Git bundles and Google Drive remain recovery backups.
 
 The team retains individual branches, local tests, manual peer review and genuine Git contribution history. Complete integrated verification remains necessary.
 
@@ -490,7 +492,7 @@ The automated tests can be executed using:
 
 `python -m pytest tests/ -q`
 
-The verified foundation test count is 172.
+The previously verified foundation test count is 189; the expected count after the PR #4 follow-up is 194, subject to local verification.
 
 The final model-training, artifact-generation and application execution commands must be verified after team integration.
 
@@ -502,23 +504,25 @@ Ahmed Adel Galal contributed the shared project architecture, repository structu
 
 Additional technical contributions include standardized evaluation metrics, supervised hyperparameter optimization, deterministic experiment logging, input validation, automated tests, continuous integration and repository governance.
 
-Peer-review feedback was addressed through three major improvements:
+Peer-review feedback was addressed through five major improvements:
 
 1. Independent task configuration loading.
 2. Protection against conflicting split regeneration.
 3. Verification of canonical training row identifiers and cross-validation assignments.
+4. Task-aware split checksum validation in the experiment logger, preserving independent clustering sample hashes.
+5. Validation of optimal successful search candidates against reported best parameters and scores, including consistency with fold-score statistics or silhouette.
 
 The contributor also prepared reproducibility documentation and shared software interface documentation.
 
-At this checkpoint, 27 individual development commits had been created, including the two locally committed documentation updates.
+The earlier documentation checkpoint recorded 27 individual development commits. Subsequent local commits include `aa32192` (workflow simplification) and `15ce2cd` (logger integrity improvements). The final contribution count must be derived from the actual submitted history rather than inferred from this checkpoint.
 
 Final contribution evidence and the submitted commit revision must be updated when preparing the complete project submission.
 
-Original repository (historical reference):
+Original repository (restored collaboration location):
 
 https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking
 
-The verified active repository URL and submitted revision will be recorded after authorized access is restored.
+The repository owner's access has been restored. Final collaborator access, integrated results and the submitted revision remain to be verified.
 
 ## 16. Limitations and Integration Status
 
