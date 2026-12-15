@@ -1,3 +1,4 @@
+
 """Regression tests using synthetic canonical partitions and temporary outputs."""
 
 import csv
@@ -21,15 +22,21 @@ from src.utils.config import load_config_for_tasks
 
 @pytest.fixture
 def regression_config(tmp_path):
-    """Use the real feature schema but isolate files and CV execution."""
+    """Use the real feature schema with isolated test directories."""
     config = load_config_for_tasks(["regression"])
+
+    split_directory = tmp_path / "splits"
+    split_directory.mkdir(parents=True, exist_ok=True)
+
+    config["split"]["directory"] = str(split_directory)
     config["paths"]["outputs"] = str(tmp_path)
     config["evaluation"]["n_jobs"] = 1
+
     return config
 
 
 @pytest.fixture
-def synthetic_data(regression_config, monkeypatch):
+def synthetic_data(regression_config, monkeypatch, tmp_path):
     """Replace disk-backed data access, not preprocessing or estimators."""
     config = regression_config
     settings = config["task_settings"]["regression"]
@@ -57,7 +64,9 @@ def synthetic_data(regression_config, monkeypatch):
         "train": make_partition(1000, 100, 0),
         "validation": make_partition(2000, 25, 100),
     }
+
     X, _ = partitions["train"]
+
     saved = {
         "train": pd.DataFrame({
             "row_id": X.index.to_numpy(),
@@ -68,6 +77,19 @@ def synthetic_data(regression_config, monkeypatch):
         }),
         "manifest": {"split_hash": "a" * 64},
     }
+
+    # Persist the synthetic identity for the strict experiment logger.
+    split_directory = tmp_path / "splits"
+
+    assert config["split"]["directory"] == str(split_directory)
+
+    manifest_path = split_directory / "split_manifest.json"
+
+    manifest_path.write_text(
+        json.dumps(saved["manifest"], indent=2) + "\n",
+        encoding="utf-8",
+    )
+
     calls = []
 
     def get_data(task, split, config):
@@ -81,6 +103,7 @@ def synthetic_data(regression_config, monkeypatch):
 
     for module in (train, evaluate, visualize):
         monkeypatch.setattr(module, "get_task_data", get_data)
+
     for module in (baseline, evaluate, visualize):
         monkeypatch.setattr(module, "load_splits", get_splits)
 
@@ -183,7 +206,9 @@ def test_cv_matches_independent_folds(regression_config, synthetic_data):
         fitted = clone(pipeline).fit(X.iloc[fit], y.iloc[fit])
         expected.append(independent_metrics(y.iloc[held_out], fitted.predict(X.iloc[held_out])))
     for key in record["metrics"]:
-        assert record["metrics"][key] == pytest.approx(np.mean([m[key] for m in expected]), rel=1e-9, abs=1e-8)
+        assert record["metrics"][key] == pytest.approx(
+            np.mean([m[key] for m in expected]), rel=1e-9, abs=1e-8
+        )
     assert record["experiment_id"] == "regression:ridge:baseline:original:cv:supervised"
     assert record["split_hash"] == saved["manifest"]["split_hash"]
     assert record["preprocessing"] == "schema_v1:scaled:sparse"
@@ -217,7 +242,10 @@ def test_validation_metrics_without_refit(regression_config, synthetic_data, mon
         pytest.fail("Evaluation must not fit the pipeline")
 
     monkeypatch.setattr(pipeline, "fit", forbidden_fit)
-    record = evaluate.evaluate_model(pipeline, "ridge", config, configuration="baseline", split="validation")
+    record = evaluate.evaluate_model(
+        pipeline, "ridge", config,
+        configuration="baseline", split="validation"
+    )
     assert record["metrics"] == pytest.approx(expected)
     assert record["experiment_id"] == "regression:ridge:baseline:original:validation:supervised"
     assert record["training_time"] == pipeline.fit_seconds_
@@ -227,20 +255,31 @@ def test_validation_metrics_without_refit(regression_config, synthetic_data, mon
 
 def test_unfitted_evaluation_rejected(regression_config, synthetic_data):
     with pytest.raises(NotFittedError):
-        evaluate.evaluate_model(fresh_pipeline(regression_config), "ridge", regression_config, configuration="baseline", split="validation")
+        evaluate.evaluate_model(
+            fresh_pipeline(regression_config), "ridge", regression_config,
+            configuration="baseline", split="validation"
+        )
     assert synthetic_data[2] == []
 
 
 def test_locked_test_evaluation(regression_config, synthetic_data):
     with pytest.raises(PermissionError):
-        evaluate.evaluate_model(fresh_pipeline(regression_config), "ridge", regression_config, configuration="baseline", split="test")
+        evaluate.evaluate_model(
+            fresh_pipeline(regression_config), "ridge", regression_config,
+            configuration="baseline", split="test"
+        )
     assert synthetic_data[2] == []
 
 
-@pytest.mark.parametrize("kwargs", [{"configuration": "invalid"}, {"representation": "lda"}, {"representation": "pca"}])
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"configuration": "invalid"}, {"representation": "lda"}, {"representation": "pca"}]
+)
 def test_invalid_cv_identifiers(regression_config, synthetic_data, kwargs):
     with pytest.raises(ValueError):
-        evaluate.evaluate_cv(fresh_pipeline(regression_config), "ridge", regression_config, **kwargs)
+        evaluate.evaluate_cv(
+            fresh_pipeline(regression_config), "ridge", regression_config, **kwargs
+        )
     assert synthetic_data[2] == []
 
 
@@ -252,9 +291,20 @@ def test_baseline_parameter_mismatch(regression_config, synthetic_data):
 
 
 @pytest.mark.parametrize("operation", ["cv", "baseline", "visualize"])
-def test_development_operations_require_lock(regression_config, synthetic_data, tmp_path, operation):
+def test_development_operations_require_lock(
+    regression_config, synthetic_data, tmp_path, operation
+):
     config = regression_config
     config["evaluation"]["final_test_locked"] = False
+
+    # The fixture already contains an isolated split manifest.
+    # Capture the existing directories and files before the operation.
+    before = {
+        path.relative_to(tmp_path).as_posix():
+        None if path.is_dir() else path.read_bytes()
+        for path in tmp_path.rglob("*")
+    }
+
     with pytest.raises(PermissionError):
         if operation == "cv":
             evaluate.evaluate_cv(fresh_pipeline(config), "ridge", config)
@@ -262,8 +312,18 @@ def test_development_operations_require_lock(regression_config, synthetic_data, 
             baseline.run_baseline(config)
         else:
             visualize.generate_diagnostics(config)
+
     assert synthetic_data[2] == []
-    assert list(tmp_path.iterdir()) == []
+
+    # A blocked operation must not create, remove, or modify files.
+    after = {
+        path.relative_to(tmp_path).as_posix():
+        None if path.is_dir() else path.read_bytes()
+        for path in tmp_path.rglob("*")
+    }
+
+    assert after == before
+    assert not (tmp_path / "regression").exists()
 
 
 def test_baseline_persistence_and_repeat(regression_config, synthetic_data, tmp_path):
@@ -272,18 +332,29 @@ def test_baseline_persistence_and_repeat(regression_config, synthetic_data, tmp_
     directory = tmp_path / "regression"
     first = baseline.run_baseline(config)
     second = baseline.run_baseline(config)
+
     with (directory / "results.csv").open(encoding="utf-8", newline="") as f:
         rows = list(csv.DictReader(f))
+
     assert len(rows) == 2
     assert {r["evaluation_split"] for r in rows} == {"cv", "validation"}
+
     expected = {r["experiment_id"]: r for r in second["records"]}
+
     for row in rows:
         record = expected[row["experiment_id"]]
         assert json.loads(row["metrics"]) == record["metrics"]
         assert json.loads(row["parameters"]) == record["parameters"]
         assert row["split_hash"] == "a" * 64
-    assert [r["metrics"] for r in first["records"]] == [r["metrics"] for r in second["records"]]
-    diagnostics = json.loads((directory / "training_diagnostics.json").read_text(encoding="utf-8"))
+
+    assert [r["metrics"] for r in first["records"]] == [
+        r["metrics"] for r in second["records"]
+    ]
+
+    diagnostics = json.loads(
+        (directory / "training_diagnostics.json").read_text(encoding="utf-8")
+    )
+
     assert diagnostics == second["training_diagnostics"]
     assert diagnostics["training_result"]["evaluation_split"] == "train"
     assert diagnostics["training_samples"] == 100
@@ -296,21 +367,33 @@ def test_baseline_refuses_other_experiments(regression_config, synthetic_data, t
     directory = tmp_path / "regression"
     directory.mkdir()
     path = directory / "results.csv"
-    path.write_text("experiment_id\nregression:ridge:tuned:original:cv:supervised\n", encoding="utf-8")
+
+    path.write_text(
+        "experiment_id\nregression:ridge:tuned:original:cv:supervised\n",
+        encoding="utf-8"
+    )
+
     before = path.read_bytes()
+
     with pytest.raises(ValueError, match="overwrite other experiments"):
         baseline.run_baseline(regression_config)
+
     assert path.read_bytes() == before
     assert synthetic_data[2] == []
     assert not (directory / "training_diagnostics.json").exists()
 
 
 def test_residual_summary():
-    result = visualize._summarize_residuals([10, 20, 30], [12, 18, 33], "synthetic")
+    result = visualize._summarize_residuals(
+        [10, 20, 30], [12, 18, 33], "synthetic"
+    )
+
     assert result["metrics"]["mae"] == pytest.approx(7 / 3)
     assert result["metrics"]["mse"] == pytest.approx(17 / 3)
     assert result["residual_statistics"]["mean"] == pytest.approx(-1)
+
     extreme = result["extreme_error_analysis"]
+
     assert extreme["top_1_percent_count"] == 1
     assert extreme["top_1_percent_squared_error_share"] == pytest.approx(900 / 17)
     assert extreme["largest_error_residual"] == -3
@@ -324,7 +407,9 @@ def test_zero_residuals():
 
 
 @pytest.mark.parametrize("workers", [1, 2])
-def test_visualization_integration(regression_config, synthetic_data, tmp_path, monkeypatch, workers):
+def test_visualization_integration(
+    regression_config, synthetic_data, tmp_path, monkeypatch, workers
+):
     config = regression_config
     config["evaluation"]["n_jobs"] = workers
     original = deepcopy(config)
@@ -336,24 +421,61 @@ def test_visualization_integration(regression_config, synthetic_data, tmp_path, 
         return real_cross_validate(*args, **kwargs)
 
     monkeypatch.setattr(visualize, "cross_validate", observed_cross_validate)
+
     baseline_result = baseline.run_baseline(config)
     directory = tmp_path / "regression"
-    official_paths = [directory / "results.csv", directory / "training_diagnostics.json"]
+
+    official_paths = [
+        directory / "results.csv",
+        directory / "training_diagnostics.json",
+    ]
+
     before = [p.read_bytes() for p in official_paths]
+
     result = visualize.generate_diagnostics(config)
+
     assert cv_calls == [(workers, True)]
-    expected = {r["evaluation_split"]: r["metrics"] for r in baseline_result["records"]}
-    assert result["cv_mean_metrics"] == pytest.approx(expected["cv"], rel=1e-9, abs=1e-8)
-    assert result["validation"]["metrics"] == pytest.approx(expected["validation"])
-    assert result["training"]["metrics"] == pytest.approx(baseline_result["training_diagnostics"]["training_result"]["metrics"])
+
+    expected = {
+        r["evaluation_split"]: r["metrics"]
+        for r in baseline_result["records"]
+    }
+
+    assert result["cv_mean_metrics"] == pytest.approx(
+        expected["cv"], rel=1e-9, abs=1e-8
+    )
+
+    assert result["validation"]["metrics"] == pytest.approx(
+        expected["validation"]
+    )
+
+    assert result["training"]["metrics"] == pytest.approx(
+        baseline_result["training_diagnostics"]["training_result"]["metrics"]
+    )
+
     assert [r["fold"] for r in result["cv_folds"]] == list(range(5))
-    assert all(r["samples"] == 20 and r["fit_samples"] == 80 for r in result["cv_folds"])
-    assert json.loads((directory / "residual_diagnostics.json").read_text(encoding="utf-8")) == result
-    for name in ("actual_vs_predicted", "residuals", "residual_distribution", "adr_distribution", "cv_fold_metrics"):
+
+    assert all(
+        r["samples"] == 20 and r["fit_samples"] == 80
+        for r in result["cv_folds"]
+    )
+
+    assert json.loads(
+        (directory / "residual_diagnostics.json").read_text(encoding="utf-8")
+    ) == result
+
+    for name in (
+        "actual_vs_predicted",
+        "residuals",
+        "residual_distribution",
+        "adr_distribution",
+        "cv_fold_metrics",
+    ):
         with Image.open(directory / f"{name}.png") as image:
             assert image.format == "PNG"
             assert image.width >= 1000 and image.height >= 800
             image.verify()
+
     assert [p.read_bytes() for p in official_paths] == before
     assert result["final_test_locked"] is True
     assert config == original
