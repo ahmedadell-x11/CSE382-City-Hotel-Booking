@@ -1,0 +1,32 @@
+source_column,role,available_at_prediction_point,decision,leakage_risk,justification
+IsCanceled,excluded,not_available,exclude,Direct outcome leakage,Final cancellation outcome must not influence unsupervised segmentation.
+LeadTime,feature,assumed_initial,include,Possible later amendments,Represents how far in advance the customer plans the booking.
+ArrivalDateYear,excluded,assumed_initial,exclude,Calendar cohort bias,Excluded to prioritize booking behavior rather than specific years.
+ArrivalDateMonth,feature,assumed_initial,include,Possible later amendments,Represents seasonal booking preferences.
+ArrivalDateWeekNumber,excluded,assumed_initial,exclude,Redundant calendar information,Month already captures seasonal booking behavior.
+ArrivalDateDayOfMonth,excluded,assumed_initial,exclude,Unnecessary calendar granularity,Exact arrival day is not required for behavioral segmentation.
+StaysInWeekendNights,feature,assumed_initial,include,Possible later amendments,Represents planned weekend accommodation duration.
+StaysInWeekNights,feature,assumed_initial,include,Possible later amendments,Represents planned weekday accommodation duration.
+Adults,feature,assumed_initial,include,Possible later amendments,Describes the initial adult party size.
+Children,feature,assumed_initial,include,Possible later amendments,Describes family composition with missing values handled by preprocessing.
+Babies,feature,assumed_initial,include,Possible later amendments,Describes the presence of infants in the booking.
+Meal,feature,assumed_initial,include,Possible later amendments,Represents the reserved meal package preference.
+Country,excluded,assumed_initial,exclude,High cardinality geography,Excluded to focus on booking behavior rather than geographical origin.
+MarketSegment,feature,assumed_initial,include,Possible retrospective updates,Describes the market segment associated with the booking.
+DistributionChannel,feature,assumed_initial,include,Possible retrospective updates,Describes the booking distribution channel.
+IsRepeatedGuest,feature,assumed_initial,include,Historical information assumption,Represents whether the customer was already a returning guest.
+PreviousCancellations,feature,assumed_initial,include,Historical information assumption,Describes cancellation history before the current booking.
+PreviousBookingsNotCanceled,feature,assumed_initial,include,Historical information assumption,Describes previous non-canceled bookings without using the current outcome.
+ReservedRoomType,feature,assumed_initial,include,Possible later amendments,Represents the room category requested by the customer.
+AssignedRoomType,excluded,uncertain,exclude,Future information leakage,Actual room assignment may reflect later operational decisions.
+BookingChanges,excluded,not_available,exclude,Future information leakage,Accumulated booking amendments occur after initial reservation.
+DepositType,excluded,uncertain,exclude,Future information risk,Recorded deposit status may reflect later payment events.
+Agent,excluded,uncertain,exclude,Identifier memorization,High-cardinality agency identifier may dominate behavioral grouping.
+Company,excluded,uncertain,exclude,Identifier memorization,Company identifiers introduce sparsity and memorization risks.
+DaysInWaitingList,excluded,not_available,exclude,Future information leakage,Waiting duration is realized after the booking enters the waiting list.
+CustomerType,excluded,uncertain,exclude,Future information risk,Customer classification may reflect later reservation relationships.
+ADR,excluded,uncertain,exclude,Outcome-related information,Realized daily rate may reflect later adjustments and is excluded from segmentation.
+RequiredCarParkingSpaces,excluded,uncertain,exclude,Future information risk,Parking requests may be added after booking creation.
+TotalOfSpecialRequests,excluded,uncertain,exclude,Future information risk,Accumulated requests may reflect later customer interactions.
+ReservationStatus,excluded,not_available,exclude,Direct outcome leakage,Reveals the final reservation outcome.
+ReservationStatusDate,excluded,not_available,exclude,Future information leakage,Reveals the timing of the final reservation status.
