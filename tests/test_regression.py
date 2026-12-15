@@ -11,6 +11,7 @@ import pytest
 from PIL import Image
 from sklearn.exceptions import NotFittedError
 from sklearn.linear_model import Ridge
+from sklearn.tree import DecisionTreeRegressor
 from sklearn.model_selection import PredefinedSplit
 from sklearn.base import clone
 
@@ -583,3 +584,494 @@ def test_visualization_integration(
     assert [p.read_bytes() for p in official_paths] == before
     assert result["final_test_locked"] is True
     assert config == original
+
+
+
+# ============================================================
+# Milestone 2: Decision Tree Regression
+# ============================================================
+
+
+def fresh_decision_tree_pipeline(config):
+    """Construct an unfitted original-feature Decision Tree pipeline."""
+
+    return build_model_pipeline(
+        task="regression",
+        estimator=get_model("decision_tree", config),
+        config=config,
+        scale_numeric=False,
+        dense_output=False,
+    )
+
+
+def test_decision_tree_constructor(regression_config):
+    """Verify configuration-driven construction and fresh instances."""
+
+    config = regression_config
+    original = deepcopy(config)
+
+    first = get_model("decision_tree", config)
+    second = get_model("decision_tree", config)
+
+    assert isinstance(first, DecisionTreeRegressor)
+    assert first is not second
+
+    configured = config["task_settings"]["regression"]["models"][
+        "decision_tree"
+    ]
+
+    for name, value in configured.items():
+        assert first.get_params(deep=False)[name] == value
+
+    assert first.random_state == 42
+    assert first.max_depth is None
+    assert not hasattr(first, "tree_")
+    assert config == original
+
+
+def test_decision_tree_missing_configuration(regression_config):
+    """Reject construction when model configuration is missing."""
+
+    del regression_config["task_settings"]["regression"]["models"][
+        "decision_tree"
+    ]
+
+    with pytest.raises(
+        ValueError,
+        match="Missing regression configuration",
+    ):
+        get_model("decision_tree", regression_config)
+
+
+def test_decision_tree_configuration_driven_parameters(
+    regression_config,
+):
+    """Verify that constructor parameters are not hardcoded."""
+
+    config = regression_config
+
+    settings = config["task_settings"]["regression"]["models"][
+        "decision_tree"
+    ]
+
+    settings["max_depth"] = 5
+    settings["min_samples_leaf"] = 3
+    settings["random_state"] = 17
+
+    original = deepcopy(config)
+
+    estimator = get_model("decision_tree", config)
+
+    assert estimator.max_depth == 5
+    assert estimator.min_samples_leaf == 3
+    assert estimator.random_state == 17
+    assert config == original
+
+
+def test_decision_tree_training_pipeline(
+    regression_config,
+    synthetic_data,
+):
+    """Verify training-only imputation and unscaled preprocessing."""
+
+    config = regression_config
+    original = deepcopy(config)
+
+    partitions, _, calls = synthetic_data
+    X, y = partitions["train"]
+
+    pipeline = train.train_model("decision_tree", config)
+
+    assert list(pipeline.named_steps) == [
+        "preprocess",
+        "model",
+    ]
+
+    estimator = pipeline.named_steps["model"]
+
+    assert isinstance(estimator, DecisionTreeRegressor)
+    assert hasattr(estimator, "tree_")
+
+    assert np.isfinite(pipeline.fit_seconds_)
+    assert pipeline.fit_seconds_ >= 0
+
+    predictions = pipeline.predict(X)
+
+    assert predictions.shape == y.shape
+    assert np.isfinite(predictions).all()
+
+    preprocessor = pipeline.named_steps["preprocess"]
+
+    numeric = preprocessor.named_transformers_["numeric"]
+    categorical = preprocessor.named_transformers_["categorical"]
+
+    assert "imputer" in numeric.named_steps
+    assert "scaler" not in numeric.named_steps
+
+    columns = config["task_settings"]["regression"][
+        "numeric_features"
+    ]
+
+    expected_medians = np.nanmedian(
+        X[columns].to_numpy(),
+        axis=0,
+    )
+
+    np.testing.assert_allclose(
+        numeric.named_steps["imputer"].statistics_,
+        expected_medians,
+    )
+
+    encoder = categorical.named_steps["encoder"]
+
+    assert encoder.handle_unknown == "ignore"
+    assert encoder.sparse_output is True
+
+    assert calls == ["train"]
+    assert config == original
+
+
+def test_decision_tree_training_parameter_overrides(
+    regression_config,
+    synthetic_data,
+):
+    """Verify optional estimator overrides without config mutation."""
+
+    config = regression_config
+    original = deepcopy(config)
+
+    params = {
+        "max_depth": 3,
+        "min_samples_leaf": 4,
+        "min_samples_split": 10,
+    }
+
+    original_params = deepcopy(params)
+
+    pipeline = train.train_model(
+        "decision_tree",
+        config,
+        params=params,
+    )
+
+    estimator = pipeline.named_steps["model"]
+
+    assert estimator.max_depth == 3
+    assert estimator.min_samples_leaf == 4
+    assert estimator.min_samples_split == 10
+    assert estimator.get_depth() <= 3
+
+    assert synthetic_data[2] == ["train"]
+    assert config == original
+    assert params == original_params
+
+
+def test_decision_tree_repeatability(
+    regression_config,
+    synthetic_data,
+):
+    """Verify repeatable predictions with the configured random seed."""
+
+    config = regression_config
+
+    first = train.train_model("decision_tree", config)
+    second = train.train_model("decision_tree", config)
+
+    X_validation, _ = synthetic_data[0]["validation"]
+
+    np.testing.assert_array_equal(
+        first.predict(X_validation),
+        second.predict(X_validation),
+    )
+
+    assert (
+        first.named_steps["model"]
+        is not second.named_steps["model"]
+    )
+
+    assert synthetic_data[2] == ["train", "train"]
+
+
+def test_decision_tree_cv_matches_independent_folds(
+    regression_config,
+    synthetic_data,
+):
+    """Compare official CV metrics against manual canonical folds."""
+
+    config = regression_config
+    original = deepcopy(config)
+
+    partitions, saved, calls = synthetic_data
+
+    X, y = partitions["train"]
+
+    pipeline = fresh_decision_tree_pipeline(config)
+
+    record = evaluate.evaluate_cv(
+        pipeline,
+        "decision_tree",
+        config,
+        configuration="baseline",
+        representation="original",
+    )
+
+    expected = []
+
+    cv = PredefinedSplit(saved["train"]["cv_fold"])
+
+    for fit_indices, held_out_indices in cv.split():
+
+        fitted = clone(pipeline).fit(
+            X.iloc[fit_indices],
+            y.iloc[fit_indices],
+        )
+
+        predictions = fitted.predict(
+            X.iloc[held_out_indices]
+        )
+
+        expected.append(
+            independent_metrics(
+                y.iloc[held_out_indices],
+                predictions,
+            )
+        )
+
+    assert len(expected) == 5
+
+    for key in ("mae", "mse", "rmse", "r2"):
+
+        mean_metric = np.mean(
+            [metrics[key] for metrics in expected]
+        )
+
+        assert record["metrics"][key] == pytest.approx(
+            mean_metric,
+            rel=1e-9,
+            abs=1e-8,
+        )
+
+    assert record["experiment_id"] == (
+        "regression:decision_tree:baseline:"
+        "original:cv:supervised"
+    )
+
+    assert record["model"] == "decision_tree"
+    assert record["configuration"] == "baseline"
+    assert record["representation"] == "original"
+    assert record["evaluation_split"] == "cv"
+    assert record["preprocessing"] == (
+        "schema_v1:unscaled:sparse"
+    )
+
+    assert record["split_hash"] == (
+        saved["manifest"]["split_hash"]
+    )
+
+    assert record["parameters"] == get_model(
+        "decision_tree", config
+    ).get_params(deep=False)
+
+    assert np.isfinite(record["training_time"])
+    assert record["training_time"] >= 0
+
+    # Cross-validation must not fit the original pipeline.
+    assert not hasattr(
+        pipeline.named_steps["model"],
+        "tree_",
+    )
+
+    assert calls == ["train"]
+    assert config == original
+
+
+def test_decision_tree_validation_without_refitting(
+    regression_config,
+    synthetic_data,
+    monkeypatch,
+):
+    """Verify independent validation using an already fitted tree."""
+
+    config = regression_config
+    original = deepcopy(config)
+
+    pipeline = train.train_model(
+        "decision_tree",
+        config,
+    )
+
+    X, y = synthetic_data[0]["validation"]
+
+    predictions = pipeline.predict(X)
+
+    expected = independent_metrics(y, predictions)
+
+    estimator = pipeline.named_steps["model"]
+
+    original_tree = estimator.tree_
+
+    original_values = estimator.tree_.value.copy()
+
+    def forbidden_fit(*args, **kwargs):
+        pytest.fail(
+            "Validation must not refit the Decision Tree."
+        )
+
+    monkeypatch.setattr(
+        pipeline,
+        "fit",
+        forbidden_fit,
+    )
+
+    monkeypatch.setattr(
+        estimator,
+        "fit",
+        forbidden_fit,
+    )
+
+    record = evaluate.evaluate_model(
+        pipeline,
+        "decision_tree",
+        config,
+        configuration="baseline",
+        split="validation",
+        representation="original",
+    )
+
+    assert record["metrics"] == pytest.approx(expected)
+
+    assert record["experiment_id"] == (
+        "regression:decision_tree:baseline:"
+        "original:validation:supervised"
+    )
+
+    assert record["preprocessing"] == (
+        "schema_v1:unscaled:sparse"
+    )
+
+    assert record["training_time"] == pipeline.fit_seconds_
+
+    assert record["split_hash"] == (
+        synthetic_data[1]["manifest"]["split_hash"]
+    )
+
+    assert estimator.tree_ is original_tree
+
+    np.testing.assert_array_equal(
+        estimator.tree_.value,
+        original_values,
+    )
+
+    assert synthetic_data[2] == ["train", "validation"]
+    assert config == original
+
+
+def test_decision_tree_baseline_parameter_mismatch(
+    regression_config,
+    synthetic_data,
+):
+    """Reject modified parameters reported as an untuned baseline."""
+
+    config = regression_config
+
+    pipeline = fresh_decision_tree_pipeline(config)
+
+    pipeline.set_params(model__max_depth=5)
+
+    with pytest.raises(
+        ValueError,
+        match="Baseline parameters",
+    ):
+        evaluate.evaluate_cv(
+            pipeline,
+            "decision_tree",
+            config,
+            configuration="baseline",
+        )
+
+    assert synthetic_data[2] == []
+
+
+def test_decision_tree_estimator_mismatch(
+    regression_config,
+    synthetic_data,
+):
+    """Reject a Ridge pipeline incorrectly labelled as Decision Tree."""
+
+    config = regression_config
+
+    pipeline = fresh_pipeline(config)
+
+    with pytest.raises(
+        ValueError,
+        match="Estimator does not match",
+    ):
+        evaluate.evaluate_cv(
+            pipeline,
+            "decision_tree",
+            config,
+        )
+
+    assert synthetic_data[2] == []
+
+
+@pytest.mark.parametrize(
+    "split",
+    ["validation", "test", "unknown"],
+)
+def test_decision_tree_invalid_training_split(
+    regression_config,
+    synthetic_data,
+    split,
+):
+    """Restrict model fitting to authorized training partitions."""
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid regression training split",
+    ):
+        train.train_model(
+            "decision_tree",
+            regression_config,
+            split=split,
+        )
+
+    assert synthetic_data[2] == []
+
+
+def test_decision_tree_combined_training_locked(
+    regression_config,
+    synthetic_data,
+):
+    """Prevent premature training and validation combination."""
+
+    with pytest.raises(PermissionError):
+        train.train_model(
+            "decision_tree",
+            regression_config,
+            split="train_validation",
+        )
+
+    assert synthetic_data[2] == []
+
+
+def test_decision_tree_final_test_locked(
+    regression_config,
+    synthetic_data,
+):
+    """Prevent unauthorized final-test evaluation."""
+
+    pipeline = fresh_decision_tree_pipeline(
+        regression_config
+    )
+
+    with pytest.raises(PermissionError):
+        evaluate.evaluate_model(
+            pipeline,
+            "decision_tree",
+            regression_config,
+            configuration="baseline",
+            split="test",
+        )
+
+    assert synthetic_data[2] == []
