@@ -26,6 +26,17 @@ METRIC_NAMES = (
 def _predict_binary(pipeline, X, threshold):
     """Return class predictions and class-1 probabilities."""
 
+    # Reject invalid classification thresholds.
+    if (
+        isinstance(threshold, (bool, np.bool_))
+        or not isinstance(threshold, (int, float, np.number))
+        or not np.isfinite(threshold)
+        or not 0 < threshold < 1
+    ):
+        raise ValueError(
+            "Decision threshold must be a finite number between 0 and 1."
+        )
+
     classes = list(pipeline.named_steps["model"].classes_)
 
     if classes != [0, 1]:
