@@ -1,3 +1,4 @@
+
 """Execute and persist the Milestone 1 regression baseline."""
 
 import csv
@@ -15,6 +16,18 @@ from src.regression.evaluate import evaluate_cv, evaluate_model
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _check_selection_freeze(output_directory: Path) -> None:
+    """Prevent baseline execution after regression selection is frozen."""
+
+    selection_path = output_directory / "selection.json"
+
+    if selection_path.exists():
+        raise PermissionError(
+            "Regression selection is frozen. Baseline execution "
+            "would modify protected experimental evidence."
+        )
 
 
 def _check_existing_results(
@@ -81,6 +94,10 @@ def run_baseline(config: dict) -> dict:
         / config["paths"]["outputs"]
         / "regression"
     )
+
+    # Protect frozen experimental evidence before any data access,
+    # model construction, training, evaluation or output writing.
+    _check_selection_freeze(output_directory)
 
     expected_ids = {
         f"regression:{model_name}:baseline:original:cv:supervised",

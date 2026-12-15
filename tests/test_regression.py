@@ -383,6 +383,110 @@ def test_baseline_refuses_other_experiments(regression_config, synthetic_data, t
     assert not (directory / "training_diagnostics.json").exists()
 
 
+@pytest.mark.parametrize(
+    "selection_content",
+    [
+        '{"test_evaluated": false}\n',
+        '{"test_evaluated": true}\n',
+        "{invalid json",
+        "",
+    ],
+    ids=[
+        "frozen-before-test",
+        "frozen-after-test",
+        "malformed-selection",
+        "empty-selection",
+    ],
+)
+def test_baseline_refuses_frozen_selection(
+    regression_config,
+    synthetic_data,
+    tmp_path,
+    monkeypatch,
+    selection_content,
+):
+    """A frozen selection must protect all existing regression evidence."""
+
+    config = regression_config
+    original_config = deepcopy(config)
+
+    directory = tmp_path / "regression"
+    directory.mkdir()
+
+    selection_path = directory / "selection.json"
+    selection_path.write_text(
+        selection_content,
+        encoding="utf-8",
+    )
+
+    # Simulate existing baseline evidence.
+    results_path = directory / "results.csv"
+    results_path.write_text(
+        "experiment_id\n"
+        "regression:ridge:baseline:original:cv:supervised\n"
+        "regression:ridge:baseline:original:validation:supervised\n",
+        encoding="utf-8",
+    )
+
+    diagnostics_path = directory / "training_diagnostics.json"
+    diagnostics_path.write_text(
+        '{"purpose": "training_diagnostics_only"}\n',
+        encoding="utf-8",
+    )
+
+    residuals_path = directory / "residual_diagnostics.json"
+    residuals_path.write_text(
+        '{"final_test_locked": true}\n',
+        encoding="utf-8",
+    )
+
+    # Capture all existing directories and file contents.
+    before = {
+        path.relative_to(tmp_path).as_posix():
+        None if path.is_dir() else path.read_bytes()
+        for path in tmp_path.rglob("*")
+    }
+
+    def forbidden_operation(*args, **kwargs):
+        pytest.fail(
+            "Frozen selection must prevent data loading, "
+            "model fitting and result writing."
+        )
+
+    # Ensure rejection occurs before any experimental work.
+    for name in (
+        "load_splits",
+        "build_model_pipeline",
+        "get_model",
+        "evaluate_cv",
+        "train_model",
+        "evaluate_model",
+        "write_results",
+    ):
+        monkeypatch.setattr(
+            baseline,
+            name,
+            forbidden_operation,
+        )
+
+    with pytest.raises(
+        PermissionError,
+        match="Regression selection is frozen",
+    ):
+        baseline.run_baseline(config)
+
+    after = {
+        path.relative_to(tmp_path).as_posix():
+        None if path.is_dir() else path.read_bytes()
+        for path in tmp_path.rglob("*")
+    }
+
+    # Existing experimental evidence must remain unchanged.
+    assert after == before
+    assert synthetic_data[2] == []
+    assert config == original_config
+
+
 def test_residual_summary():
     result = visualize._summarize_residuals(
         [10, 20, 30], [12, 18, 33], "synthetic"
