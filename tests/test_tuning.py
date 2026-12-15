@@ -1037,6 +1037,9 @@ def test_clustering_search(
         ],
     })
 
+    record["split_hash"] = "b" * 64
+    write_search_results("clustering", [record], logger_config)
+    del logger_config["split"]
     write_search_results(
         "clustering",
         [record],
@@ -1053,6 +1056,15 @@ def test_clustering_search(
         path.read_text(encoding="utf-8")
     ) == [record]
 
+    record["candidates"][0]["mean_score"] = 0.7
+    record["best_cv_score"] = 0.7
+    with pytest.raises(ValueError, match="silhouette"):
+        write_search_results("clustering", [record], logger_config)
+    record["candidates"][0]["mean_score"] = 0.8
+    record["best_cv_score"] = 0.8
+    record["split_hash"] = "invalid"
+    with pytest.raises(ValueError, match="checksum"):
+        write_search_results("clustering", [record], logger_config)
 
 
 # Canonical cross-validation verification tests.
@@ -1308,3 +1320,29 @@ def test_logger_accepts_optimal_and_tied_winners(logger_config, search_record, m
     record.update(best_params={"alpha": 2.0}, best_cv_score=worse)
     with pytest.raises(ValueError, match="optimal successful"):
         write_search_results(record["task"], [record], logger_config)
+
+
+@pytest.mark.parametrize("scope,sample", [("cluster_sample", "common_sample"), ("cluster_full", "full_data")])
+def test_clustering_result_accepts_independent_sample_hash(logger_config, result_record, tmp_path, scope, sample):
+    result_record.update(task="clustering", model="kmeans", evaluation_split=scope,
+                         sample_id=sample, split_hash="b" * 64,
+                         parameters={"n_clusters": 2},
+                         metrics={"silhouette": 0.8, "davies_bouldin": 0.2,
+                                  "n_clusters": 2, "cluster_sizes": {"0": 5, "1": 5}},
+                         experiment_id=f"clustering:kmeans:baseline:original:{scope}:{sample}")
+    write_results("clustering", [result_record], logger_config)
+    del logger_config["split"]
+    write_results("clustering", [result_record], logger_config)
+    assert "b" * 64 in (tmp_path / "clustering" / "results.csv").read_text()
+    result_record["split_hash"] = "invalid"
+    with pytest.raises(ValueError, match="checksum"):
+        write_results("clustering", [result_record], logger_config)
+
+
+@pytest.mark.parametrize("field,value", [("mean_score", 9.0), ("std_score", 1.0), ("fold_scores", [10.0, 10.0, None, 10.0, 10.0])])
+def test_supervised_candidate_score_evidence(logger_config, search_record, field, value):
+    search_record["candidates"][0][field] = value
+    if field == "mean_score":
+        search_record["best_cv_score"] = value
+    with pytest.raises(ValueError, match="fold scores|finite numbers"):
+        write_search_results("regression", [search_record], logger_config)

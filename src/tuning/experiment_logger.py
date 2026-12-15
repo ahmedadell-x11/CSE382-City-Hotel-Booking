@@ -277,10 +277,31 @@ def _canonical_split_hash(config: dict) -> str:
     return value
 
 
-def _check_split_identity(record: dict, expected: str) -> None:
+def _check_split_identity(record: dict, expected: str | None) -> None:
     _validate_split_hash(record["split_hash"])
-    if record["split_hash"] != expected:
+    if expected is not None and record["split_hash"] != expected:
         raise ValueError("Split checksum does not match canonical manifest.")
+
+
+def _validate_candidate_score(task: str, candidate: dict) -> None:
+    """Check successful scores against the underlying evaluation evidence."""
+    def finite(value):
+        if type(value) not in (int, float) or not math.isfinite(value):
+            raise ValueError("Successful candidate scores must be finite numbers.")
+        return value
+
+    def consistent(actual, expected):
+        return math.isclose(finite(actual), expected, rel_tol=1e-9, abs_tol=1e-12)
+
+    if task == "clustering":
+        if not consistent(candidate["mean_score"], finite(candidate["metrics"]["silhouette"])):
+            raise ValueError("Candidate mean score does not match silhouette.")
+    else:
+        folds = [finite(value) for value in candidate["fold_scores"]]
+        if not consistent(candidate["mean_score"], float(np.mean(folds))):
+            raise ValueError("Candidate mean score does not match fold scores.")
+        if not consistent(candidate["std_score"], float(np.std(folds))):
+            raise ValueError("Candidate standard deviation does not match fold scores.")
 
 
 def _validate_best_candidate(record: dict) -> None:
@@ -530,6 +551,9 @@ def _validate_search_record(
                     "Invalid failed candidate fold scores."
                 )
 
+        if status == "ok":
+            _validate_candidate_score(task, candidate)
+
     _validate_best_candidate(record)
 
 
@@ -547,7 +571,7 @@ def write_results(
 
     normalized = _normalize_json(records)
 
-    expected_hash = _canonical_split_hash(config) if normalized else None
+    expected_hash = _canonical_split_hash(config) if normalized and task != "clustering" else None
     seen_ids = set()
 
     for record in normalized:
@@ -613,7 +637,7 @@ def write_search_results(
 
     normalized = _normalize_json(records)
 
-    expected_hash = _canonical_split_hash(config) if normalized else None
+    expected_hash = _canonical_split_hash(config) if normalized and task != "clustering" else None
     seen = set()
 
     for record in normalized:

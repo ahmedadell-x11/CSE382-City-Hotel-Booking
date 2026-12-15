@@ -346,7 +346,7 @@ The logging implementation supports:
 - Metric dictionaries.
 - Candidate parameters and fold scores.
 - Training and search runtimes.
-- Canonical dataset split checksums and separate sample identifiers.
+- Canonical supervised split checksums, independent clustering sample hashes and separate sample identifiers.
 - Failed-candidate documentation.
 - Deterministic record ordering.
 - Duplicate-record validation.
@@ -355,7 +355,7 @@ The logger overwrites complete result files rather than appending duplicate expe
 
 Nonfinite JSON values such as NaN and Infinity are rejected.
 
-Following Mokhtar's independent R1 review of revision `aa32192`, the logger was strengthened to validate lowercase SHA-256 format and match every nonempty record's split hash against the configured canonical manifest. This verifies recorded identity, while the split loader verifies dataset and partition files. Search logging now requires the reported best parameters and finite score to match an optimal successful candidate, minimizing MAE or maximizing F1/silhouette. Ties are accepted within numerical tolerance. Training metrics remain separate diagnostics; the shared supervised comparison schema is restricted to CV, validation and authorized final test evaluation. Public signatures and result field layouts remain unchanged.
+Following Mokhtar's independent R1 review of revision `aa32192`, the logger was strengthened to validate lowercase SHA-256 format and match nonempty supervised records' split hashes against the configured canonical manifest. Following Mohammed's PR #4 review, clustering records retain independent sample hashes with format validation only and do not require the supervised manifest. The clustering owner remains responsible for verifying sample identity. This checks recorded supervised identity, while the split loader verifies dataset and partition files. Search logging now requires the reported best parameters and finite score to match an optimal successful candidate, minimizing MAE or maximizing F1/silhouette. Ties are accepted within numerical tolerance. Successful supervised candidate means and population standard deviations must match finite fold scores; successful clustering candidate means must match recorded silhouette scores. Training metrics remain separate diagnostics; the shared supervised comparison schema is restricted to CV, validation and authorized final test evaluation. Public signatures and result field layouts remain unchanged.
 
 Experiment owners remain responsible for supplying complete and scientifically valid result records.
 
@@ -443,7 +443,7 @@ The shared foundation includes automated tests for normal operation, invalid inp
 | Booking input validation | 42 |
 | **Total** | **189** |
 
-All 189 foundation tests passed locally at revision `15ce2cd`, including 17 additional logger validation tests. Mokhtar independently reported 59 targeted tests and all 172 earlier foundation tests passing at revision `aa32192`, with no blocking findings. This review is distinct from final integrated verification.
+All 189 foundation tests passed locally at revision `15ce2cd`, including 17 additional logger validation tests. Mokhtar independently reported 59 targeted tests and all 172 earlier foundation tests passing at revision `aa32192`, with no blocking findings. This review is distinct from final integrated verification. The PR #4 follow-up adds five test cases for clustering compatibility and candidate-score evidence, with an expected total of 194 subject to verification in the pinned environment.
 
 The tests use controlled synthetic datasets, temporary files and mocked dependencies where appropriate.
 
@@ -492,7 +492,7 @@ The automated tests can be executed using:
 
 `python -m pytest tests/ -q`
 
-The verified foundation test count is 189.
+The previously verified foundation test count is 189; the expected count after the PR #4 follow-up is 194, subject to local verification.
 
 The final model-training, artifact-generation and application execution commands must be verified after team integration.
 
@@ -509,8 +509,8 @@ Peer-review feedback was addressed through five major improvements:
 1. Independent task configuration loading.
 2. Protection against conflicting split regeneration.
 3. Verification of canonical training row identifiers and cross-validation assignments.
-4. Canonical split checksum validation in the experiment logger.
-5. Validation of optimal successful search candidates against reported best parameters and scores.
+4. Task-aware split checksum validation in the experiment logger, preserving independent clustering sample hashes.
+5. Validation of optimal successful search candidates against reported best parameters and scores, including consistency with fold-score statistics or silhouette.
 
 The contributor also prepared reproducibility documentation and shared software interface documentation.
 

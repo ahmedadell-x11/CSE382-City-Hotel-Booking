@@ -834,18 +834,23 @@ and sample_id.
 Clustering candidates do not use supervised
 fold scores.
 
-Both logging functions require `config["split"]["directory"]/split_manifest.json`
-for nonempty records. Every `split_hash` must contain exactly 64 lowercase
-hexadecimal characters and match the manifest's `split_hash`, including
-clustering records. Keep sample identity separate from this partition hash.
-This checks recorded identity; use the split-loading utility to verify the
-actual dataset and partition files.
+Every `split_hash` must contain exactly 64 lowercase hexadecimal characters.
+For nonempty supervised records, both logging functions require
+`config["split"]["directory"]/split_manifest.json` and match its canonical
+`split_hash`. Clustering records instead carry the clustering sample hash
+(format validation only) and do not require the supervised manifest.
+The clustering owner must generate and verify sample identity according
+to the handbook. Use the split-loading utility to verify the actual
+supervised dataset and partition files.
 
 Search logging requires at least one successful (`status="ok"`) candidate.
 The reported `best_params` and `best_cv_score` must match an optimal
 successful candidate: minimize MAE and maximize F1 or silhouette. Successful
 scores and the reported best score must be finite numbers. Tied winners
 are allowed within relative tolerance 1e-9 and absolute tolerance 1e-12.
+Successful supervised candidate means and population standard deviations
+must match their finite fold scores; successful clustering candidate means
+must match their recorded silhouette scores.
 Failed candidates cannot be reported as winners. Public signatures and
 CSV/JSON field layouts are unchanged.
 
@@ -938,8 +943,9 @@ Run the shared automated tests:
 python -m pytest tests/ -q
 ```
 
-The verified foundation test suite contains
-189 passing automated tests.
+The previously verified foundation test suite contains
+189 passing automated tests. The PR #4 follow-up adds five cases,
+with an expected total of 194 tests subject to local verification.
 
 Run the test suite locally using Python 3.12.0 before
 requesting peer review on GitHub. Actions is disabled; previous remote CI

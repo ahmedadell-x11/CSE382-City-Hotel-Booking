@@ -354,8 +354,8 @@ The shared foundation implements the following safeguards:
 - Final test-set locking during ordinary development.
 - Consistent evaluation metrics.
 - Deterministic experiment result storage.
-- Canonical split checksum validation for nonempty logger records.
-- Validation that search winners match optimal successful candidates.
+- Task-aware SHA-256 validation: supervised records must match the canonical partition hash; clustering records carry independent sample hashes validated for format.
+- Validation that search winners match optimal successful candidates and that successful candidate scores match fold-score statistics or silhouette.
 
 Training-set metrics may be recorded separately as diagnostics; they are
 not part of the official supervised results schema (`cv`, `validation`, `test`).
@@ -408,7 +408,7 @@ python -m pytest tests/test_input_validation.py -v
 | Total | 189 |
 
 The shared foundation has successfully passed all
-189 automated tests locally (revision `15ce2cd`).
+189 automated tests locally (revision `15ce2cd`). The PR #4 follow-up adds five test cases for task-aware hashes and candidate-score consistency; run the suite to verify the expected total of 194.
 
 Foundation tests use synthetic datasets, temporary
 files and controlled fixtures. The original H2
