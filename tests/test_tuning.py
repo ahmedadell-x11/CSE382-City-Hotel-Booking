@@ -556,9 +556,16 @@ from src.tuning.experiment_logger import (
 
 @pytest.fixture
 def logger_config(tmp_path):
-    """Use a temporary output directory for isolated tests."""
+    """Use a temporary output directory and canonical manifest."""
+
+    splits = tmp_path / "splits"
+    splits.mkdir()
+    (splits / "split_manifest.json").write_text(
+        json.dumps({"split_hash": "a" * 64}), encoding="utf-8"
+    )
 
     return {
+        "split": {"directory": str(splits)},
         "paths": {
             "outputs": str(tmp_path),
         },
@@ -1243,3 +1250,61 @@ def test_search_with_real_saved_split_files(tmp_path):
     )
 
     assert config["evaluation"]["final_test_locked"] is True
+
+
+@pytest.mark.parametrize("bad_hash", ["not-a-valid-hash", "b" * 64, "A" * 64, None])
+@pytest.mark.parametrize("kind", ["result", "search"])
+def test_logger_rejects_invalid_split_hash(logger_config, result_record, search_record, bad_hash, kind):
+    record, writer = (result_record, write_results) if kind == "result" else (search_record, write_search_results)
+    record["split_hash"] = bad_hash
+    with pytest.raises(ValueError, match="split checksum|Split checksum"):
+        writer("regression", [record], logger_config)
+
+
+@pytest.mark.parametrize("case", ["wrong_params", "wrong_score", "nonoptimal", "failed_only", "null_score", "bool_score"])
+def test_logger_rejects_invalid_winner(logger_config, search_record, case):
+    candidate = search_record["candidates"][0]
+    if case == "wrong_params":
+        search_record["best_params"] = {"alpha": 2.0}
+    elif case == "wrong_score":
+        search_record["best_cv_score"] = 9.0
+    elif case == "nonoptimal":
+        other = deepcopy(candidate)
+        other.update(params={"alpha": 2.0}, mean_score=9.0, fold_scores=[9.0] * 5)
+        search_record["candidates"].append(other)
+        search_record["search_space"]["alpha"].append(2.0)
+    elif case == "failed_only":
+        candidate.update(status="failed", reason="Invalid alpha", mean_score=None, std_score=None, fold_scores=[None] * 5)
+    elif case == "null_score":
+        candidate["mean_score"] = None
+    else:
+        search_record["best_cv_score"] = True
+    with pytest.raises(ValueError, match="optimal successful|successful candidate|finite numbers"):
+        write_search_results("regression", [search_record], logger_config)
+
+
+@pytest.mark.parametrize("metric", ["mae", "f1", "silhouette"])
+def test_logger_accepts_optimal_and_tied_winners(logger_config, search_record, metric):
+    record = search_record
+    candidate = record["candidates"][0]
+    if metric == "f1":
+        record.update(task="classification", model="logistic_regression", optimization_metric="f1")
+    elif metric == "silhouette":
+        record.update(task="clustering", model="kmeans", method="systematic", optimization_metric="silhouette")
+        candidate.update(fold_scores=[], std_score=None, sample_id="common_sample", metrics={"silhouette": 0.8, "davies_bouldin": 0.2, "n_clusters": 2, "cluster_sizes": {"0": 2500, "1": 2500}})
+    best = 0.2 if metric == "mae" else 0.8
+    worse = 0.8 if metric == "mae" else 0.2
+    candidate["mean_score"] = best
+    candidate["fold_scores"] = [] if metric == "silhouette" else [best] * 5
+    for alpha, value in [(2.0, worse), (3.0, best)]:
+        other = deepcopy(candidate)
+        other.update(params={"alpha": alpha}, mean_score=value, fold_scores=[] if metric == "silhouette" else [value] * 5)
+        if metric == "silhouette":
+            other["metrics"]["silhouette"] = value
+        record["candidates"].append(other)
+    record["search_space"]["alpha"] = [1.0, 2.0, 3.0]
+    record.update(best_params={"alpha": 3.0}, best_cv_score=best)
+    write_search_results(record["task"], [record], logger_config)
+    record.update(best_params={"alpha": 2.0}, best_cv_score=worse)
+    with pytest.raises(ValueError, match="optimal successful"):
+        write_search_results(record["task"], [record], logger_config)

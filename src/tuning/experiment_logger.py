@@ -4,6 +4,7 @@
 import csv
 import json
 import math
+import re
 
 import numpy as np
 
@@ -261,6 +262,54 @@ def _validate_metrics(
         )
 
 
+def _validate_split_hash(value: str) -> None:
+    """Require the canonical lowercase SHA-256 representation."""
+    if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None:
+        raise ValueError("Invalid split checksum format: expected lowercase SHA-256.")
+
+
+def _canonical_split_hash(config: dict) -> str:
+    """Read the expected identity from the configured split manifest."""
+    path = PROJECT_ROOT / config["split"]["directory"] / "split_manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    value = manifest.get("split_hash")
+    _validate_split_hash(value)
+    return value
+
+
+def _check_split_identity(record: dict, expected: str) -> None:
+    _validate_split_hash(record["split_hash"])
+    if record["split_hash"] != expected:
+        raise ValueError("Split checksum does not match canonical manifest.")
+
+
+def _validate_best_candidate(record: dict) -> None:
+    """Require the reported winner to be a successful, optimal candidate."""
+    successful = [c for c in record["candidates"] if c["status"] == "ok"]
+    if not successful:
+        raise ValueError("Search requires at least one successful candidate.")
+
+    def score(value):
+        if type(value) not in (int, float) or not math.isfinite(value):
+            raise ValueError("Successful candidate and best scores must be finite numbers.")
+        return value
+
+    scores = [score(c["mean_score"]) for c in successful]
+    best_score = score(record["best_cv_score"])
+    optimal = min(scores) if record["optimization_metric"] == "mae" else max(scores)
+
+    def close(a, b):
+        return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
+
+    if not close(best_score, optimal) or not any(
+        _json_text(c["params"]) == _json_text(record["best_params"])
+        and close(c["mean_score"], best_score)
+        and close(c["mean_score"], optimal)
+        for c in successful
+    ):
+        raise ValueError("Best parameters and score must match an optimal successful candidate.")
+
+
 def _validate_result_record(
     task: str,
     record: dict,
@@ -328,11 +377,7 @@ def _validate_result_record(
     ):
         raise ValueError("Invalid training runtime.")
 
-    if (
-        not isinstance(record["split_hash"], str)
-        or not record["split_hash"]
-    ):
-        raise ValueError("Missing split checksum.")
+    _validate_split_hash(record["split_hash"])
 
     _validate_parameters(record["parameters"])
 
@@ -402,11 +447,7 @@ def _validate_search_record(
     _validate_parameters(record["search_space"])
     _validate_parameters(record["best_params"])
 
-    if (
-        not isinstance(record["split_hash"], str)
-        or not record["split_hash"]
-    ):
-        raise ValueError("Missing split checksum.")
+    _validate_split_hash(record["split_hash"])
 
     candidates = record["candidates"]
 
@@ -489,6 +530,8 @@ def _validate_search_record(
                     "Invalid failed candidate fold scores."
                 )
 
+    _validate_best_candidate(record)
+
 
 def write_results(
     task: str,
@@ -504,11 +547,13 @@ def write_results(
 
     normalized = _normalize_json(records)
 
+    expected_hash = _canonical_split_hash(config) if normalized else None
     seen_ids = set()
 
     for record in normalized:
 
         _validate_result_record(task, record)
+        _check_split_identity(record, expected_hash)
 
         experiment_id = record["experiment_id"]
 
@@ -568,6 +613,7 @@ def write_search_results(
 
     normalized = _normalize_json(records)
 
+    expected_hash = _canonical_split_hash(config) if normalized else None
     seen = set()
 
     for record in normalized:
@@ -577,6 +623,8 @@ def write_search_results(
             record,
             config,
         )
+
+        _check_split_identity(record, expected_hash)
 
         identity = (
             record["model"],
