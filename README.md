@@ -28,11 +28,13 @@ to implement the following machine learning tasks:
 
 ## Repository
 
-Original repository (historical reference):
+Active team repository:
 https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking
 
-Repository access is currently under investigation. The verified active
-GitHub URL and submitted commit SHA must be recorded before final submission.
+GitHub Support confirmed restoration of the repository owner's account on
+December 15, 2026. The original repository is the primary collaboration
+location. Individual collaborator access must be verified separately. Record
+the active GitHub URL and submitted commit SHA before final submission.
 
 ## Repository Structure
 
@@ -62,9 +64,16 @@ The project uses:
 
 ### Windows PowerShell Setup
 
-Open PowerShell in your existing local project directory.
-Use the verified team repository URL for new clones once authorized
-repository access is restored.
+For a new member without an existing local repository, clone the original
+repository after the updated foundation has been merged into `develop`:
+
+```powershell
+git clone -b develop https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking.git
+cd CSE382-City-Hotel-Booking
+```
+
+Members with existing local work must keep their repository and commits.
+Do not clone over an existing directory. See Git Collaboration Workflow below.
 
 Verify that Python 3.12.0 is installed:
 
@@ -72,21 +81,22 @@ Verify that Python 3.12.0 is installed:
 python --version
 ```
 
-Create and activate the virtual environment:
+Create the virtual environment if it does not already exist:
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
 ```
 
-If script activation is blocked, use `.\.venv\Scripts\python.exe`
-instead of `python` in the commands below.
+Use `.\.venv\Scripts\python.exe` directly for the following commands;
+activation and execution-policy changes are not required. Throughout this
+README, `python` means the project virtual environment interpreter (either
+activated or invoked by its explicit path).
 
 Install and verify the project dependencies:
 
 ```powershell
-python -m pip install -r requirements.txt
-python -m pip check
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
 ```
 
 ## Dataset
@@ -344,6 +354,11 @@ The shared foundation implements the following safeguards:
 - Final test-set locking during ordinary development.
 - Consistent evaluation metrics.
 - Deterministic experiment result storage.
+- Canonical split checksum validation for nonempty logger records.
+- Validation that search winners match optimal successful candidates.
+
+Training-set metrics may be recorded separately as diagnostics; they are
+not part of the official supervised results schema (`cv`, `validation`, `test`).
 
 The final supervised test set must remain unused for
 model selection and hyperparameter optimization.
@@ -388,12 +403,12 @@ python -m pytest tests/test_input_validation.py -v
 | Dataset splitting and leakage protection | 17 |
 | Feature schema and preprocessing | 37 |
 | Evaluation metrics | 21 |
-| Hyperparameter search and experiment logging | 38 |
+| Hyperparameter search and experiment logging | 55 |
 | Input validation | 42 |
-| Total | 172 |
+| Total | 189 |
 
 The shared foundation has successfully passed all
-172 automated tests locally.
+189 automated tests locally (revision `15ce2cd`).
 
 Foundation tests use synthetic datasets, temporary
 files and controlled fixtures. The original H2
@@ -402,8 +417,9 @@ dataset is not required to execute these tests.
 ## Local Verification
 
 The foundation previously passed automated checks on Windows and Ubuntu.
-Remote CI is no longer part of the current development workflow. Run the
-local test suite before submitting changes for peer review:
+GitHub Actions is disabled at repository level; the workflow, CODEOWNERS
+and PR template are removed in the updated foundation. Run the local test
+suite before submitting changes for independent peer review:
 
 ```powershell
 python -m pytest tests/ -q
@@ -446,16 +462,48 @@ All members should:
 7. Confirm local tests pass before merging.
 8. Preserve individual commit history using merge commits.
 
-When authorized repository access is available, synchronize a personal
-development branch after saving and committing existing changes:
+### Starting or resuming a personal branch
+
+First inspect `git status`, `git branch -vv` and `git remote -v`. Preserve
+existing work with local commits and a backup before synchronization. If
+`origin` points to a bundle or a replacement repository, verify the shared
+history before changing it to the original repository URL:
+
+```powershell
+git remote set-url origin https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking.git
+git fetch origin
+```
+
+If no origin exists, use `git remote add origin <original-url>` instead.
+If the existing history is unrelated or branches diverge unexpectedly, stop
+and coordinate recovery; do not force-push or overwrite existing work.
+
+New members should check `git branch -a` after fetching. If their assigned
+branch already exists remotely, use `git switch --track origin/<personal-branch>`;
+otherwise create it with `git switch -c <personal-branch> origin/develop`.
+Replace placeholders with the assigned branch name. Existing members should
+stay on their own branch and merge its remote counterpart if it exists,
+then merge `origin/develop`. Resolve conflicts before proceeding.
 
 ```powershell
 git fetch origin
 git merge origin/develop
+.\.venv\Scripts\python.exe -m pytest tests/ -q
+git push -u origin HEAD
 ```
 
+The example assumes the current branch is your personal branch, its remote
+work has already been reconciled, and all local tests pass. Never push
+directly to `main` or `develop`. Open a PR targeting `develop`. Both shared
+branches retain one independent approval, approval of the latest reviewable
+push and conversation resolution; remote CI checks are not required.
+
 Module ownership and independent manual reviewers follow the corrected
-team handbook. Share actual test results with the reviewer.
+team handbook. Share actual test results and the tested commit SHA with
+the reviewer. Use merge commits to preserve individual history. Google Drive
+and verified Git bundles remain backups and report-sharing resources, not
+the primary code collaboration mechanism. Members without restored access
+can continue offline and coordinate integration of their genuine commits.
 
 ## Repository Hygiene
 

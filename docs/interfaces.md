@@ -752,6 +752,10 @@ validation
 test
 ```
 
+Training-set metrics (`train`) are not accepted by this schema. Record them
+separately as diagnostic outputs if needed. Final test evaluation remains
+subject to the agreed authorization and model-selection lock.
+
 Supervised sample identifier:
 
 ```text
@@ -829,6 +833,21 @@ and sample_id.
 
 Clustering candidates do not use supervised
 fold scores.
+
+Both logging functions require `config["split"]["directory"]/split_manifest.json`
+for nonempty records. Every `split_hash` must contain exactly 64 lowercase
+hexadecimal characters and match the manifest's `split_hash`, including
+clustering records. Keep sample identity separate from this partition hash.
+This checks recorded identity; use the split-loading utility to verify the
+actual dataset and partition files.
+
+Search logging requires at least one successful (`status="ok"`) candidate.
+The reported `best_params` and `best_cv_score` must match an optimal
+successful candidate: minimize MAE and maximize F1 or silhouette. Successful
+scores and the reported best score must be finite numbers. Tied winners
+are allowed within relative tolerance 1e-9 and absolute tolerance 1e-12.
+Failed candidates cannot be reported as winners. Public signatures and
+CSV/JSON field layouts are unchanged.
 
 Both logging functions overwrite the complete
 corresponding result file.
@@ -920,10 +939,12 @@ python -m pytest tests/ -q
 ```
 
 The verified foundation test suite contains
-172 passing automated tests.
+189 passing automated tests.
 
 Run the test suite locally using Python 3.12.0 before
-requesting peer review. Previous remote CI runs are historical evidence.
+requesting peer review on GitHub. Actions is disabled; previous remote CI
+runs are historical evidence. The 189-test result was verified locally at
+revision `15ce2cd`.
 
 Task-specific module contracts and final application
 commands will be documented and verified by the
