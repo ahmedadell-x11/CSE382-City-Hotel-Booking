@@ -1,0 +1,58 @@
+numeric_features:
+  - LeadTime
+  - StaysInWeekendNights
+  - StaysInWeekNights
+  - Adults
+  - Children
+  - Babies
+  - PreviousCancellations
+  - PreviousBookingsNotCanceled
+
+categorical_features:
+  - ArrivalDateMonth
+  - Meal
+  - MarketSegment
+  - DistributionChannel
+  - IsRepeatedGuest
+  - ReservedRoomType
+
+baseline_model: kmeans
+
+models:
+  kmeans:
+    n_clusters: 4
+    init: k-means++
+    n_init: 10
+    random_state: 42
+
+  gmm:
+    n_components: 4
+    covariance_type: diag
+    reg_covar: 1.0e-06
+    random_state: 42
+
+  agglomerative:
+    n_clusters: 4
+    linkage: ward
+    metric: euclidean
+
+search_spaces:
+  kmeans:
+    n_clusters: [2, 3, 4, 5, 6, 8, 10]
+    init: [k-means++, random]
+    n_init: [10, 20]
+
+  gmm:
+    n_components: [2, 3, 4, 5, 6, 8, 10]
+    covariance_type: [diag, tied]
+    reg_covar: [1.0e-06, 0.0001]
+
+  agglomerative:
+    n_clusters: [2, 3, 4, 5, 6, 8, 10]
+    linkage: [ward, average, complete]
+    metric: [euclidean, manhattan]
+
+comparison_sample_size: 5000
+silhouette_sample_size: 5000
+dendrogram_sample_size: 500
+min_cluster_fraction: 0.01

@@ -843,8 +843,13 @@ The clustering owner must generate and verify sample identity according
 to the handbook. Use the split-loading utility to verify the actual
 supervised dataset and partition files.
 
-Search logging requires at least one successful (`status="ok"`) candidate.
-The reported `best_params` and `best_cv_score` must match an optimal
+Supervised search logging requires at least one successful (`status="ok"`)
+candidate. A nonempty clustering search with no successful candidates may
+be logged for diagnostics, provided `best_params` is `{}` and
+`best_cv_score` is `null` (Python `None`). All candidate validation rules
+still apply. This record does not establish a tuned model or a winner.
+When successful candidates exist, the reported `best_params` and
+`best_cv_score` must match an optimal
 successful candidate: minimize MAE and maximize F1 or silhouette. Successful
 scores and the reported best score must be finite numbers. Tied winners
 are allowed within relative tolerance 1e-9 and absolute tolerance 1e-12.
