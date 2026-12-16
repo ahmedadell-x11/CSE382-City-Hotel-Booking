@@ -4,14 +4,14 @@
 
 The classification component aims to predict whether a City Hotel booking will be canceled using information available at the time of reservation.
 
-The target variable is `IsCanceled`, which represents a binary classification problem:
+The target variable is `IsCanceled`, representing a binary classification problem:
 
 - `0`: Booking was not canceled.
 - `1`: Booking was canceled.
 
 The model also estimates the probability that a booking will be canceled.
 
-The prediction point is defined as booking creation. Because the H2 dataset contains retrospective booking records, the selected predictors are treated as proxies for information available at that time rather than verified historical snapshots.
+The prediction point is defined as booking creation. Since the H2 dataset contains retrospective booking records, the selected predictors are treated as proxies for information available at that time rather than verified historical snapshots.
 
 ## 2. Dataset and Feature Selection
 
@@ -27,37 +27,64 @@ The retained observations were divided into three predefined, stratified partiti
 | Validation | 8,014 |
 | Test | 8,015 |
 
-The classification model uses 18 approved input variables.
+The classification model uses 18 approved input variables:
 
-Eleven are numerical variables, including lead time, arrival-date components, planned stay duration, guest counts, and historical booking information.
+- 11 numerical variables.
+- 7 categorical variables.
 
-Seven are categorical variables, including arrival month, meal plan, country, market segment, distribution channel, repeated-guest status, and reserved room type.
+Numerical variables include lead time, arrival-date components, planned stay duration, guest counts, and historical booking information.
+
+Categorical variables include arrival month, meal plan, country, market segment, distribution channel, repeated-guest status, and reserved room type.
 
 Features associated with later booking outcomes, reservation changes, final status, or uncertain availability at booking creation were excluded.
 
-A complete audit of all 31 source columns is documented in `docs/leakage/classification.csv`.
+A complete audit of all 31 source columns is maintained in:
+
+`docs/leakage/classification.csv`
 
 ## 3. Class Distribution
 
 The training dataset contains 37,399 observations.
 
-Approximately 30.04% represent canceled bookings, while approximately 69.96% represent non-canceled bookings.
+Approximately 30.04% represent canceled bookings, while 69.96% represent non-canceled bookings.
 
 This indicates a moderately imbalanced classification problem.
 
-Because the non-canceled class is more common, accuracy alone is insufficient to assess the model. Precision, recall, F1-score, ROC-AUC, PR-AUC, and the confusion matrix are also reported.
+Consequently, accuracy alone is insufficient to assess performance. Precision, recall, F1-score, ROC-AUC, PR-AUC, and confusion matrices are also reported.
 
-The initial baseline does not use class weighting. The influence of class weighting will be investigated during Milestone 2.
+Class weighting was investigated during Milestone 2 to evaluate its influence on cancellation detection.
 
-## 4. Baseline Classification Model
+## 4. Preprocessing
 
-Logistic Regression was selected as the initial classification baseline.
+The classification models use the shared preprocessing implementation.
 
-Although its name contains the word regression, Logistic Regression is a classification algorithm that estimates the probability of membership in a binary class.
+Numerical variables undergo:
 
-The baseline was implemented using the shared scikit-learn preprocessing pipeline.
+1. Median imputation.
+2. Standard scaling.
 
-Its configuration was:
+Categorical variables undergo:
+
+1. Missing-value imputation.
+2. One-hot encoding with support for previously unseen categories.
+
+Preprocessing is included within the scikit-learn Pipeline.
+
+This ensures that preprocessing statistics are learned exclusively from the relevant training observations.
+
+During cross-validation, a fresh pipeline is fitted independently for every fold, preventing information from validation folds from influencing preprocessing.
+
+The same fitted pipeline is subsequently applied to the separate validation partition.
+
+## 5. Baseline Classification Models — Milestone 1
+
+Three supervised classification algorithms were implemented and evaluated.
+
+### 5.1 Logistic Regression
+
+Logistic Regression was selected as the initial reference classifier.
+
+Its baseline configuration was:
 
 | Hyperparameter | Value |
 |---|---|
@@ -66,67 +93,78 @@ Its configuration was:
 | `max_iter` | 1000 |
 | `solver` | `lbfgs` |
 | `random_state` | 42 |
+| `class_weight` | Default |
 | Decision threshold | 0.5 |
 
-The baseline used default class weighting.
+Logistic Regression estimates the probability of membership in the cancellation class and applies a fixed decision threshold of 0.5.
 
-The decision threshold was fixed at 0.5, meaning that predicted cancellation probabilities greater than or equal to 0.5 were classified as canceled.
+### 5.2 Decision Tree
 
-No hyperparameter optimization was performed during Milestone 1.
+Decision Tree was implemented as a nonlinear classification alternative.
 
-## 5. Preprocessing
+It provides interpretable decision rules and can model nonlinear relationships between booking characteristics and cancellation outcomes.
 
-The classification model uses the shared preprocessing implementation.
+The approved project configuration and fixed random seed were used for baseline evaluation.
 
-Numerical variables undergo median imputation and standard scaling.
+### 5.3 Random Forest
 
-Categorical variables undergo missing-value imputation followed by one-hot encoding, with support for previously unseen categories.
+Random Forest was implemented as an ensemble classification algorithm.
 
-Preprocessing is included within the scikit-learn Pipeline so that statistics and transformations are learned only from the appropriate training observations.
+It combines predictions from multiple decision trees to improve predictive performance and capture more complex relationships.
 
-The same fitted pipeline is subsequently applied to validation observations.
+The baseline configuration uses 100 estimators and the approved project random seed.
 
-This prevents the validation dataset from influencing preprocessing parameters during model fitting.
+### 5.4 Baseline Comparison
+
+All three classifiers were evaluated using the same preprocessing methodology, canonical dataset partitions, and five-fold cross-validation protocol.
+
+The results were:
+
+| Model | Mean CV F1 | Validation F1 |
+|---|---:|---:|
+| Logistic Regression | 0.393661 | 0.386697 |
+| Decision Tree | 0.513411 | 0.522010 |
+| Random Forest | 0.529905 | 0.527106 |
+
+Random Forest achieved the highest baseline F1-score, followed by Decision Tree and Logistic Regression.
+
+These experiments established the reference performance for Milestone 2.
 
 ## 6. Experimental Methodology
 
-The baseline was evaluated using five-fold cross-validation and a separate validation dataset.
+The classification models were evaluated using five-fold cross-validation and a separate validation dataset.
 
 The five predefined training folds supplied by the shared data pipeline were reused.
 
-For each cross-validation iteration, the model and preprocessing pipeline were fitted on four folds and evaluated on the remaining fold.
+For each cross-validation iteration:
 
-The cross-validation metrics reported below are the arithmetic means of the five individual fold scores. The confusion matrix is the sum of the five fold-level confusion matrices.
+1. A fresh copy of the model pipeline is created.
+2. Preprocessing is fitted using four training folds.
+3. The classifier is trained on the transformed observations.
+4. Predictions and positive-class probabilities are generated for the remaining fold.
+5. Classification metrics are calculated.
 
-After cross-validation, the baseline was fitted on the full training partition and evaluated on the separate validation partition.
+The reported cross-validation metrics represent the arithmetic means of the five individual fold scores. Confusion matrices are aggregated across folds.
 
-The final test partition remained locked throughout Milestone 1.
+After cross-validation, each model is fitted on the complete training partition and evaluated on the separate validation partition.
 
-## 7. Experimental Results
+The final test partition remains locked throughout development and model selection.
 
-### 7.1 Five-Fold Cross-Validation
+## 7. Baseline Validation Results
 
-| Metric | Mean CV Result |
-|---|---:|
-| Accuracy | 0.728709 |
-| Precision | 0.598926 |
-| Recall | 0.293217 |
-| F1-score | 0.393661 |
-| ROC-AUC | 0.746154 |
-| PR-AUC | 0.554035 |
+The following table summarizes the validation performance of the three baseline classifiers.
 
-The summed cross-validation confusion matrix was:
+| Model | F1 | Recall | ROC-AUC | PR-AUC |
+|---|---:|---:|---:|---:|
+| Logistic Regression | 0.3867 | 0.2850 | 0.7435 | 0.5488 |
+| Decision Tree | 0.5220 | 0.5222 | 0.6607 | 0.4203 |
+| Random Forest | 0.5271 | 0.4524 | 0.8029 | 0.6399 |
 
-| Actual / Predicted | Not Canceled | Canceled |
-|---|---:|---:|
-| Not Canceled | 23,959 | 2,206 |
-| Canceled | 7,940 | 3,294 |
+### 7.1 Initial Logistic Regression Results
 
-The model achieved a mean F1-score of approximately 0.394 across the five predefined folds.
+The initial Logistic Regression validation results were:
 
-### 7.2 Validation Results
-
-| Metric | Validation Result |
+| Metric | Result |
 |---|---:|
 | Accuracy | 0.728475 |
 | Precision | 0.601227 |
@@ -144,93 +182,298 @@ The validation confusion matrix was:
 
 The model correctly identified 686 cancellations but failed to identify 1,721 canceled bookings.
 
-This produced a recall of approximately 28.50%.
+This demonstrated the limitation of the initial baseline in detecting the minority class.
 
-### 7.3 Interpretation
+## 8. Hyperparameter Optimization — Milestone 2
 
-The cross-validation and validation results were relatively consistent.
+Following baseline evaluation, hyperparameter optimization was implemented to improve classification performance.
 
-The mean cross-validation F1-score was 0.393661, compared with a validation F1-score of 0.386697.
+The shared tuning utilities and canonical five-fold cross-validation splits were used.
 
-The relatively small difference suggests that performance on the validation partition is consistent with the model's cross-validation behavior.
+The final test partition was not accessed during hyperparameter selection.
 
-However, the model exhibits a substantial limitation in cancellation detection.
+### 8.1 Logistic Regression Tuning
 
-Although validation accuracy reached approximately 72.85%, the model identified only 28.50% of actual cancellations.
+Grid Search was used to investigate 10 parameter candidates.
 
-This demonstrates why accuracy must be interpreted alongside precision, recall, and F1-score.
+The search explored the regularization parameter `C` and class-weighting strategy.
 
-ROC-AUC reached approximately 0.744, while PR-AUC, calculated using average precision, reached approximately 0.549.
+Best configuration:
 
-These probability-based metrics provide additional information about model discrimination across classification thresholds.
+| Parameter | Value |
+|---|---|
+| `C` | 100.0 |
+| `class_weight` | `balanced` |
+| `max_iter` | 1000 |
+| `solver` | `lbfgs` |
+| `random_state` | 42 |
 
-## 8. Leakage Prevention
+Results:
 
-The classification pipeline follows the project's approved booking-creation prediction policy.
+| Metric | Result |
+|---|---:|
+| Best CV F1 | 0.556005 |
+| Validation F1 | 0.548234 |
 
-The response variable `IsCanceled` is excluded from the input features.
+Class weighting substantially improved cancellation detection compared with the original Logistic Regression baseline.
 
-`ReservationStatus` and `ReservationStatusDate` are excluded because they contain information about the final booking outcome or subsequent reservation events.
+### 8.2 Decision Tree Tuning
 
-Additional fields, including `BookingChanges`, `AssignedRoomType`, `DaysInWaitingList`, and `ADR`, are excluded because they may reflect information unavailable when the booking was initially created.
+Randomized Search was used to investigate 12 parameter candidates.
 
-The model uses the shared canonical splits and applies preprocessing within the fitted pipeline.
+The search explored:
 
-The predefined cross-validation folds are used without creating alternative partitions.
+- Maximum tree depth.
+- Minimum samples per leaf.
+- Splitting criterion.
+- Class weighting.
 
-Hyperparameter tuning and model selection do not access the final test set.
+Best configuration:
 
-A detailed column-level audit is maintained separately for independent review.
+| Parameter | Value |
+|---|---|
+| `min_samples_leaf` | 1 |
+| `max_depth` | 5 |
+| `criterion` | `gini` |
+| `class_weight` | `balanced` |
 
-## 9. Implementation and Reproducibility
+Results:
 
-The classification module currently includes:
+| Metric | Result |
+|---|---:|
+| Best CV F1 | 0.583305 |
+| Validation F1 | 0.582180 |
 
-- `config/classification.yaml`: Model configuration and search spaces.
-- `src/classification/models.py`: Classification model constructors.
-- `src/classification/train.py`: Training and runtime measurement.
-- `src/classification/evaluate.py`: Cross-validation and validation evaluation.
-- `tests/test_classification.py`: Classification-specific automated tests.
-- `outputs/classification/results.csv`: Saved baseline experimental results.
-- `docs/leakage/classification.csv`: Classification feature audit.
+The tuned Decision Tree achieved substantially better F1 performance than its baseline configuration.
 
-The baseline training and evaluation procedures were executed using Python 3.12 and the project's pinned dependencies.
+### 8.3 Random Forest Tuning
 
-The full automated test suite completed successfully with 210 passing tests.
+Randomized Search was used to investigate Random Forest hyperparameter configurations.
 
-The experiment logger stored two classification records: one for cross-validation and one for validation.
+The search considered the number of estimators, maximum feature selection strategy, maximum tree depth, and class weighting.
 
-The validation training fit was measured at approximately 0.288 seconds in one recorded execution. Timing can vary across runs and systems.
+Best configuration:
 
-## 10. Limitations and Planned Improvements
+| Parameter | Value |
+|---|---|
+| `n_estimators` | 100 |
+| `max_features` | `sqrt` |
+| `max_depth` | 20 |
+| `class_weight` | `balanced` |
 
-The initial Logistic Regression baseline provides a reproducible reference for subsequent model comparisons.
+Results:
 
-Its primary limitation is low recall for canceled bookings.
+| Metric | Result |
+|---|---:|
+| Best CV F1 | 0.601802 |
+| Validation F1 | 0.605053 |
 
-Possible contributing factors include class imbalance, the fixed decision threshold, the available booking-time predictors, and the linear decision boundary of Logistic Regression.
+Random Forest achieved the highest validation F1-score among the three tuned classifiers.
 
-During Milestone 2, the classification component will:
+## 9. Tuned Model Comparison
 
-1. Implement Decision Tree and Random Forest classifiers.
-2. Compare all three baseline configurations.
-3. Perform hyperparameter optimization using the shared search utility and predefined folds.
-4. Evaluate the effect of class weighting.
-5. Compare accuracy, precision, recall, F1, ROC-AUC, PR-AUC, and confusion matrices.
-6. Generate ROC and precision-recall curves.
-7. Support validation-based model selection and authorized final evaluation.
-8. Export the selected fitted pipeline and metadata for application inference.
+All three tuned classifiers were evaluated on the same validation partition.
 
-The selected model will be determined using validation F1-score, not final-test performance.
+The comparison was generated using:
 
-## 11. Milestone 1 Conclusion
+`scripts/run_classification_comparison.py`
 
-The initial classification baseline was implemented and evaluated successfully.
+### 9.1 Validation Performance
 
-Logistic Regression achieved a mean five-fold cross-validation F1-score of 0.393661 and a validation F1-score of 0.386697.
+| Model | F1 | Recall | ROC-AUC | PR-AUC |
+|---|---:|---:|---:|---:|
+| Random Forest | 0.6051 | 0.7860 | 0.8032 | 0.6463 |
+| Decision Tree | 0.5822 | 0.8999 | 0.7425 | 0.4934 |
+| Logistic Regression | 0.5482 | 0.6705 | 0.7439 | 0.5439 |
 
-The results provide a reproducible reference for evaluating additional classification algorithms and class-weighting strategies.
+Random Forest achieved the highest F1-score, ROC-AUC, and PR-AUC.
 
-The baseline demonstrates moderate discrimination between canceled and non-canceled bookings but limited sensitivity to actual cancellations.
+Decision Tree achieved the highest recall, identifying a larger proportion of actual cancellations, although its overall F1-score was lower.
 
-Further experimentation is necessary before selecting a final classification model.
+This demonstrates the trade-off between identifying as many cancellations as possible and maintaining a balanced relationship between precision and recall.
+
+### 9.2 Best Validation Configuration
+
+The best-performing configuration by validation F1-score was the tuned Random Forest.
+
+Its validation results included:
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 0.6681 |
+| Precision | 0.4918 |
+| Recall | 0.7860 |
+| F1-score | 0.6051 |
+| ROC-AUC | 0.8032 |
+| PR-AUC | 0.6463 |
+
+The confusion matrix was:
+
+| Actual / Predicted | Not Canceled | Canceled |
+|---|---:|---:|
+| Not Canceled | 3,652 | 1,955 |
+| Canceled | 515 | 1,892 |
+
+The tuned Random Forest identified 1,892 cancellations compared with 686 identified by the original Logistic Regression baseline.
+
+This represents a substantial improvement in cancellation detection.
+
+The Random Forest is therefore the strongest current candidate based on the validation F1-score. Final model selection and any authorized final evaluation must follow the project's approved protocol.
+
+## 10. Experimental Reproducibility and Integrity
+
+The classification implementation uses the shared project architecture and standardized experiment logger.
+
+### 10.1 Baseline Reproduction
+
+A dedicated script was implemented:
+
+`scripts/run_classification_baselines.py`
+
+It reproduces all three baseline classifiers and generates six standardized experiment records:
+
+- Logistic Regression CV.
+- Logistic Regression validation.
+- Decision Tree CV.
+- Decision Tree validation.
+- Random Forest CV.
+- Random Forest validation.
+
+Execution:
+
+```powershell
+python -m scripts.run_classification_baselines
+```
+
+The runner preserves existing experiments, rejects duplicate identifiers, detects conflicting evidence, creates backups before writing, and avoids unnecessary result-file rewrites.
+
+### 10.2 Hyperparameter Tuning
+
+The tuning procedure is implemented through:
+
+`scripts/run_classification_tuning.py`
+
+Examples:
+
+```powershell
+python -m scripts.run_classification_tuning --model logistic_regression
+```
+
+```powershell
+python -m scripts.run_classification_tuning --model decision_tree
+```
+
+```powershell
+python -m scripts.run_classification_tuning --model random_forest
+```
+
+The search results and experiment records are preserved under:
+
+`outputs/classification/`
+
+The comparison can be reproduced using:
+
+```powershell
+python -m scripts.run_classification_comparison
+```
+
+### 10.3 Experiment Logging
+
+The shared experiment logger records:
+
+- Experiment identifier.
+- Model name.
+- Configuration.
+- Feature representation.
+- Preprocessing description.
+- Model parameters.
+- Evaluation split.
+- Classification metrics.
+- Training time.
+- Dataset split hash.
+- Random seed.
+
+The experiment identifier distinguishes the model, configuration, representation, evaluation split, and experiment type.
+
+The current classification results contain 12 experiment records covering baseline and tuned cross-validation and validation evaluations.
+
+Three hyperparameter search records are also preserved.
+
+### 10.4 Experimental Protection
+
+The implementation maintains the following safeguards:
+
+1. Canonical dataset partitions remain unchanged.
+2. The final test partition remains locked.
+3. Cross-validation uses predefined folds.
+4. Preprocessing is fitted within the appropriate training folds.
+5. Existing experiment records are preserved.
+6. Duplicate experiment identifiers are rejected.
+7. Conflicting experimental evidence is rejected.
+8. Model and representation identifiers are checked against the actual fitted pipeline.
+9. Hyperparameter selection uses development-stage evidence only.
+
+## 11. Automated Verification
+
+Classification-specific automated tests cover:
+
+- Model construction.
+- Feature selection.
+- Training pipeline integrity.
+- Training-time recording.
+- Cross-validation evaluation.
+- Validation evaluation.
+- Decision threshold validation.
+- Model and representation identity.
+- Experiment record integrity.
+- Baseline reproduction.
+- Duplicate and conflicting experiment detection.
+- Final test protection.
+
+Dedicated baseline runner tests are maintained in:
+
+`tests/test_classification_baselines.py`
+
+The baseline runner tests verify eight experimental integrity conditions.
+
+The complete project test suite was executed successfully:
+
+**222 tests passed.**
+
+The verification includes both classification-specific tests and the shared project tests.
+
+## 12. Limitations and Future Work
+
+Although the tuned Random Forest achieved the highest validation F1-score, several limitations remain.
+
+First, its precision is approximately 49.18%, meaning that a substantial number of predicted cancellations are false positives.
+
+Second, Decision Tree achieved higher recall than Random Forest, indicating that the best model may depend on the operational cost of missed cancellations versus false alerts.
+
+Third, the H2 dataset is retrospective, and the booking-creation prediction policy relies on the availability assumptions documented in the feature audit.
+
+Further work should consider:
+
+1. Completing dimensionality-reduction comparisons where applicable.
+2. Examining precision-recall trade-offs and alternative decision thresholds using validation data.
+3. Evaluating model stability.
+4. Completing model serialization and inference integration.
+5. Performing final evaluation only when authorized by the shared project protocol.
+
+## 13. Conclusion
+
+The classification component progressed from an initial Logistic Regression baseline to a comparative evaluation of three supervised learning algorithms with hyperparameter optimization.
+
+The initial Logistic Regression baseline achieved a validation F1-score of 0.386697.
+
+After tuning, the validation F1-scores improved to:
+
+- Logistic Regression: 0.548234.
+- Decision Tree: 0.582180.
+- Random Forest: 0.605053.
+
+The tuned Random Forest achieved the strongest overall F1-score and probability-based discrimination among the evaluated models, while Decision Tree achieved the highest cancellation recall.
+
+The implementation follows the shared preprocessing and evaluation architecture, preserves canonical dataset partitions, maintains experimental records, and protects the final test set.
+
+The classification experiments therefore establish a reproducible foundation for subsequent model selection, dimensionality reduction, and application integration.

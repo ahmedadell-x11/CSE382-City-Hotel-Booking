@@ -1,5 +1,8 @@
 """Evaluation utilities for booking cancellation classification."""
+from sklearn.decomposition import PCA
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 
+from src.classification.models import MODEL_CLASSES
 from time import perf_counter
 
 import numpy as np
@@ -21,7 +24,56 @@ METRIC_NAMES = (
     "roc_auc",
     "pr_auc",
 )
+def _validate_pipeline_identity(pipeline, model_name, representation):
+    """Check that recorded identifiers match the actual pipeline."""
 
+    if not isinstance(pipeline, Pipeline):
+        raise TypeError("Expected a scikit-learn Pipeline.")
+
+    if model_name not in MODEL_CLASSES:
+        raise ValueError(f"Unknown classification model: {model_name}")
+
+    if "preprocess" not in pipeline.named_steps:
+        raise ValueError("Missing preprocessing step.")
+
+    if "model" not in pipeline.named_steps:
+        raise ValueError("Missing model step.")
+
+    estimator = pipeline.named_steps["model"]
+    expected_class = MODEL_CLASSES[model_name]
+
+    if type(estimator) is not expected_class:
+        raise ValueError(
+            "Model identity mismatch: "
+            f"expected {expected_class.__name__}, "
+            f"found {type(estimator).__name__}."
+        )
+
+    reducer = pipeline.named_steps.get("reducer")
+
+    if representation == "original":
+        if reducer is not None:
+            raise ValueError(
+                "Representation mismatch: original pipeline "
+                "must not contain a reducer."
+            )
+
+    elif representation == "pca":
+        if type(reducer) is not PCA:
+            raise ValueError(
+                "Representation mismatch: expected PCA."
+            )
+
+    elif representation == "lda":
+        if type(reducer) is not LinearDiscriminantAnalysis:
+            raise ValueError(
+                "Representation mismatch: expected LDA."
+            )
+
+    else:
+        raise ValueError(
+            f"Unsupported representation: {representation}"
+        )
 
 def _predict_binary(pipeline, X, threshold):
     """Return class predictions and class-1 probabilities."""
@@ -168,6 +220,12 @@ def evaluate_model(
 
     if model_name not in settings["models"]:
         raise ValueError("Unknown classification model.")
+
+    _validate_pipeline_identity(
+        pipeline,
+        model_name,
+        representation,
+    )
 
     X, y = get_task_data("classification", split, config)
 
