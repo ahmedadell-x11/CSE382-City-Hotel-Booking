@@ -1,5 +1,284 @@
 [
   {
+    "best_cv_score": 0.5833046672071338,
+    "best_params": {
+      "class_weight": "balanced",
+      "criterion": "gini",
+      "max_depth": 5,
+      "min_samples_leaf": 1
+    },
+    "candidates": [
+      {
+        "fit_seconds": 0.32167611122131345,
+        "fold_scores": [
+          0.5886714116251482,
+          0.5852305896088733,
+          0.5783721599079666,
+          0.5826518691588785,
+          0.579510479261322
+        ],
+        "mean_score": 0.5828873019124378,
+        "params": {
+          "class_weight": "balanced",
+          "criterion": "gini",
+          "max_depth": 10,
+          "min_samples_leaf": 1
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.0037627593469690334
+      },
+      {
+        "fit_seconds": 0.3197803497314453,
+        "fold_scores": [
+          0.5905066047321818,
+          0.5865059532559165,
+          0.5782577393808496,
+          0.57856093979442,
+          0.582495995340032
+        ],
+        "mean_score": 0.58326544650068,
+        "params": {
+          "class_weight": "balanced",
+          "criterion": "entropy",
+          "max_depth": 10,
+          "min_samples_leaf": 5
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.004706098715501977
+      },
+      {
+        "fit_seconds": 0.1833343505859375,
+        "fold_scores": [
+          0.5886249100071994,
+          0.5872832369942197,
+          0.5751024445386463,
+          0.582987848463188,
+          0.5816927719499928
+        ],
+        "mean_score": 0.5831382423906493,
+        "params": {
+          "class_weight": "balanced",
+          "criterion": "gini",
+          "max_depth": 5,
+          "min_samples_leaf": 20
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.004774317795132863
+      },
+      {
+        "fit_seconds": 0.613660192489624,
+        "fold_scores": [
+          0.5592016238159675,
+          0.5639686684073107,
+          0.5608429639700884,
+          0.5608096897295504,
+          0.5616672360778955
+        ],
+        "mean_score": 0.5612980364001625,
+        "params": {
+          "class_weight": "balanced",
+          "criterion": "entropy",
+          "max_depth": 20,
+          "min_samples_leaf": 5
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.0015562199606820055
+      },
+      {
+        "fit_seconds": 0.17715611457824706,
+        "fold_scores": [
+          0.5882183494166787,
+          0.5876229034123771,
+          0.5750211924272394,
+          0.5834405834405835,
+          0.5822203073387907
+        ],
+        "mean_score": 0.5833046672071338,
+        "params": {
+          "class_weight": "balanced",
+          "criterion": "gini",
+          "max_depth": 5,
+          "min_samples_leaf": 1
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.004745560046114846
+      },
+      {
+        "fit_seconds": 0.17831554412841796,
+        "fold_scores": [
+          0.5881844380403458,
+          0.5866169938386588,
+          0.5753463387051173,
+          0.5835240274599542,
+          0.581294964028777
+        ],
+        "mean_score": 0.5829933524145706,
+        "params": {
+          "class_weight": "balanced",
+          "criterion": "entropy",
+          "max_depth": 5,
+          "min_samples_leaf": 5
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.004510456848920214
+      },
+      {
+        "fit_seconds": 0.17961044311523439,
+        "fold_scores": [
+          0.23430040396621374,
+          0.21465968586387435,
+          0.22485207100591717,
+          0.23104693140794225,
+          0.21198501872659176
+        ],
+        "mean_score": 0.22336882219410784,
+        "params": {
+          "class_weight": null,
+          "criterion": "entropy",
+          "max_depth": 5,
+          "min_samples_leaf": 1
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.00878741037147082
+      },
+      {
+        "fit_seconds": 0.6070751190185547,
+        "fold_scores": [
+          0.4491384102279044,
+          0.44224235560588904,
+          0.4288577154308617,
+          0.43958573072497126,
+          0.43905129619415334
+        ],
+        "mean_score": 0.4397751016367559,
+        "params": {
+          "class_weight": null,
+          "criterion": "entropy",
+          "max_depth": 20,
+          "min_samples_leaf": 5
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.006534645623917163
+      },
+      {
+        "fit_seconds": 0.3076695442199707,
+        "fold_scores": [
+          0.4313956919445264,
+          0.40244648318042814,
+          0.39447004608294933,
+          0.42016806722689076,
+          0.4171632896305125
+        ],
+        "mean_score": 0.41312871561306147,
+        "params": {
+          "class_weight": null,
+          "criterion": "gini",
+          "max_depth": 10,
+          "min_samples_leaf": 5
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.013128356495147833
+      },
+      {
+        "fit_seconds": 0.18833107948303224,
+        "fold_scores": [
+          0.5882183494166787,
+          0.5871983817367432,
+          0.5749399632716485,
+          0.5832737669764118,
+          0.5823039356506751
+        ],
+        "mean_score": 0.5831868794104315,
+        "params": {
+          "class_weight": "balanced",
+          "criterion": "gini",
+          "max_depth": 5,
+          "min_samples_leaf": 5
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.0046948185538932905
+      },
+      {
+        "fit_seconds": 0.4967347621917725,
+        "fold_scores": [
+          0.45067264573991034,
+          0.4575849682232661,
+          0.461453133666112,
+          0.44226893175928594,
+          0.45854483925549916
+        ],
+        "mean_score": 0.4541049037288147,
+        "params": {
+          "class_weight": null,
+          "criterion": "gini",
+          "max_depth": 20,
+          "min_samples_leaf": 20
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.006894794949001992
+      },
+      {
+        "fit_seconds": 0.29847412109375,
+        "fold_scores": [
+          0.42827565808932266,
+          0.4068002428658166,
+          0.39668406509057413,
+          0.4226958871209847,
+          0.4182034503271862
+        ],
+        "mean_score": 0.4145318606987769,
+        "params": {
+          "class_weight": null,
+          "criterion": "gini",
+          "max_depth": 10,
+          "min_samples_leaf": 1
+        },
+        "reason": null,
+        "status": "ok",
+        "std_score": 0.01137844969160082
+      }
+    ],
+    "fit_seconds": 11.734473200005596,
+    "method": "random",
+    "model": "decision_tree",
+    "optimization_metric": "f1",
+    "representation": "original",
+    "search_space": {
+      "class_weight": [
+        null,
+        "balanced"
+      ],
+      "criterion": [
+        "gini",
+        "entropy"
+      ],
+      "max_depth": [
+        5,
+        10,
+        20,
+        null
+      ],
+      "min_samples_leaf": [
+        1,
+        5,
+        20
+      ]
+    },
+    "split_hash": "48c94477bf56ce246d372cf80f73ec4f911017e6b7eed12bd24c53d8a1539fcd",
+    "task": "classification"
+  },
+  {
     "best_cv_score": 0.55600542387538,
     "best_params": {
       "C": 100.0,
@@ -7,7 +286,7 @@
     },
     "candidates": [
       {
-        "fit_seconds": 0.18388142585754394,
+        "fit_seconds": 0.17396459579467774,
         "fold_scores": [
           0.34869481147276826,
           0.32519280205655526,
@@ -25,7 +304,7 @@
         "std_score": 0.011353348532252016
       },
       {
-        "fit_seconds": 0.1945859432220459,
+        "fit_seconds": 0.18286571502685547,
         "fold_scores": [
           0.5567234505255527,
           0.5451263537906137,
@@ -43,7 +322,7 @@
         "std_score": 0.0055161595122870674
       },
       {
-        "fit_seconds": 0.22064800262451173,
+        "fit_seconds": 0.2246020793914795,
         "fold_scores": [
           0.3942804989351993,
           0.3653552912473315,
@@ -61,7 +340,7 @@
         "std_score": 0.01063211006500545
       },
       {
-        "fit_seconds": 0.20751166343688965,
+        "fit_seconds": 0.21266865730285645,
         "fold_scores": [
           0.5580120591997076,
           0.5517993456924755,
@@ -79,7 +358,7 @@
         "std_score": 0.00465588792192861
       },
       {
-        "fit_seconds": 0.23994722366333007,
+        "fit_seconds": 0.24456124305725097,
         "fold_scores": [
           0.40813883901855175,
           0.3828896201017051,
@@ -97,7 +376,7 @@
         "std_score": 0.009503220862350897
       },
       {
-        "fit_seconds": 0.25565471649169924,
+        "fit_seconds": 0.25599184036254885,
         "fold_scores": [
           0.5598972665565951,
           0.5529197080291971,
@@ -115,7 +394,7 @@
         "std_score": 0.004412460063311543
       },
       {
-        "fit_seconds": 0.2802272796630859,
+        "fit_seconds": 0.2686203956604004,
         "fold_scores": [
           0.41109785202863963,
           0.384362876753208,
@@ -133,7 +412,7 @@
         "std_score": 0.009374894480554287
       },
       {
-        "fit_seconds": 0.2880465030670166,
+        "fit_seconds": 0.30373687744140626,
         "fold_scores": [
           0.5602498163115356,
           0.5523287671232877,
@@ -151,7 +430,7 @@
         "std_score": 0.004205141133147558
       },
       {
-        "fit_seconds": 0.28716158866882324,
+        "fit_seconds": 0.3366631031036377,
         "fold_scores": [
           0.41100807657792404,
           0.3856929955290611,
@@ -169,7 +448,7 @@
         "std_score": 0.00923629822149588
       },
       {
-        "fit_seconds": 0.30852208137512205,
+        "fit_seconds": 0.3431595802307129,
         "fold_scores": [
           0.5610427758399119,
           0.5529970760233918,
@@ -187,7 +466,7 @@
         "std_score": 0.004689272854475563
       }
     ],
-    "fit_seconds": 8.173904399998719,
+    "fit_seconds": 8.435402600007365,
     "method": "grid",
     "model": "logistic_regression",
     "optimization_metric": "f1",

@@ -1,5 +1,6 @@
 """Reproduce and log classification hyperparameter tuning."""
 
+import argparse
 import csv
 import json
 
@@ -18,11 +19,15 @@ from src.tuning.experiment_logger import (
 from src.utils.config import PROJECT_ROOT, load_config_for_tasks
 
 
-MODEL_NAME = "logistic_regression"
+MODEL_METHODS = {
+    "logistic_regression": "grid",
+    "decision_tree": "random",
+    "random_forest": "random",
+}
 
 
 def load_existing_results(path):
-    """Read existing results without losing previous experiments."""
+    """Load previously saved experiments."""
 
     if not path.exists():
         return []
@@ -39,110 +44,106 @@ def load_existing_results(path):
     return records
 
 
-def main():
+def run_model_tuning(model_name):
+    """Tune, evaluate, and save one classification model."""
 
     config = load_config_for_tasks(["classification"])
 
-    assert config["evaluation"]["final_test_locked"] is True
+    if config["evaluation"]["final_test_locked"] is not True:
+        raise ValueError("Final test partition must remain locked.")
 
     settings = config["task_settings"]["classification"]
 
-    print("=" * 60)
-    print("CLASSIFICATION M2 - LOGISTIC REGRESSION TUNING")
-    print("=" * 60)
-
-    # Load only the canonical training partition.
-    X, y = get_task_data(
-        "classification",
-        "train",
-        config,
-    )
-
+    X, y = get_task_data("classification", "train", config)
     saved = load_splits(config)
 
     cv = PredefinedSplit(
         test_fold=saved["train"]["cv_fold"].to_numpy()
     )
 
-    # Build the approved classification pipeline.
-    model = get_model(MODEL_NAME, config)
+    model = get_model(model_name, config)
 
     pipeline = build_model_pipeline(
         task="classification",
         estimator=model,
         config=config,
-        scale_numeric=True,
+        scale_numeric=(model_name == "logistic_regression"),
     )
 
-    space = {
+    search_space = {
         f"model__{key}": values
         for key, values in
-        settings["search_spaces"][MODEL_NAME].items()
+        settings["search_spaces"][model_name].items()
     }
 
-    print("\nRunning grid search...", flush=True)
+    method = MODEL_METHODS[model_name]
+
+    print(f"\n{'=' * 60}", flush=True)
+    print(f"TUNING: {model_name.upper()}", flush=True)
+    print(f"Search method: {method}", flush=True)
+    print("=" * 60, flush=True)
 
     search = run_search(
         pipeline=pipeline,
-        search_space=space,
+        search_space=search_space,
         X=X,
         y=y,
         cv=cv,
         scoring="f1",
         config=config,
-        method="grid",
+        method=method,
     )
 
     best_params = search["best_params"]
 
-    print("\nBest parameters:", best_params)
-    print("Best CV F1:", search["best_cv_score"])
+    print("\nBest parameters:", best_params, flush=True)
+    print("Best CV F1:", search["best_cv_score"], flush=True)
 
-    # Fit the selected model on the complete training partition.
     tuned_pipeline = train_model(
-        MODEL_NAME,
+        model_name,
         config,
         params=best_params,
         split="train",
     )
 
-    # Evaluate the selected configuration on the saved CV folds.
-    print("\nEvaluating tuned CV...", flush=True)
+    print("\nEvaluating tuned cross-validation...", flush=True)
 
     cv_result = evaluate_cv(tuned_pipeline, config)
 
-    # Evaluate on validation only.
     print("Evaluating tuned validation...", flush=True)
 
     validation = evaluate_model(
         tuned_pipeline,
-        MODEL_NAME,
+        model_name,
         config,
         configuration="tuned",
         split="validation",
     )
 
-    assert validation["parameters"]["class_weight"] == "balanced"
-    assert validation["parameters"]["C"] == 100.0
+    # Ensure selected parameters are correctly recorded.
+    for key, value in best_params.items():
+        assert validation["parameters"][key] == value
 
-    # Create a shared-format CV record.
+    # Independent CV evaluation should match the selected search score.
+    if abs(cv_result["metrics"]["f1"] - search["best_cv_score"]) > 1e-8:
+        raise ValueError(
+            "CV score mismatch between search and independent evaluation."
+        )
+
     cv_record = dict(validation)
-
     cv_record["experiment_id"] = (
-        f"classification:{MODEL_NAME}:"
+        f"classification:{model_name}:"
         "tuned:original:cv:supervised"
     )
-
     cv_record["evaluation_split"] = "cv"
     cv_record["metrics"] = cv_result["metrics"]
     cv_record["training_time"] = cv_result["total_fit_seconds"]
 
-    # Prepare the complete search evidence.
     search_record = {
         "task": "classification",
-        "model": MODEL_NAME,
+        "model": model_name,
         "representation": "original",
-        "method": "grid",
+        "method": method,
         "search_space": search["search_space"],
         "optimization_metric": search["optimization_metric"],
         "best_params": best_params,
@@ -161,7 +162,6 @@ def main():
     results_path = output_dir / "results.csv"
     search_path = output_dir / "search_results.json"
 
-    # Preserve all existing baseline/tuned records.
     existing = load_existing_results(results_path)
 
     records = {
@@ -175,7 +175,6 @@ def main():
     records[cv_record["experiment_id"]] = cv_record
     records[validation["experiment_id"]] = validation
 
-    # Preserve search evidence from other models.
     if search_path.exists():
         search_records = json.loads(
             search_path.read_text(encoding="utf-8")
@@ -191,9 +190,9 @@ def main():
     if len(searches) != len(search_records):
         raise ValueError("Duplicate existing search records.")
 
-    searches[(MODEL_NAME, "original")] = search_record
+    searches[(model_name, "original")] = search_record
 
-    # Save both experiment results and tuning evidence.
+    # Save the new records while preserving previous experiments.
     write_results(
         "classification",
         list(records.values()),
@@ -206,17 +205,31 @@ def main():
         config,
     )
 
-    print("\n" + "=" * 60)
-    print("TUNING RESULTS SAVED")
+    print(f"\n{'=' * 60}")
+    print("TUNING COMPLETED")
     print("=" * 60)
-
+    print("Model:", model_name)
     print("Best CV F1:", search["best_cv_score"])
-    print("Re-evaluated CV F1:", cv_result["metrics"]["f1"])
     print("Validation F1:", validation["metrics"]["f1"])
     print("Total experiment records:", len(records))
     print("Total search records:", len(searches))
 
-    print("\nPASS: Logistic Regression tuning completed.")
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Reproducible classification tuning runner."
+    )
+
+    parser.add_argument(
+        "--model",
+        choices=MODEL_METHODS.keys(),
+        required=True,
+        help="Classifier to tune.",
+    )
+
+    args = parser.parse_args()
+
+    run_model_tuning(args.model)
 
 
 if __name__ == "__main__":
