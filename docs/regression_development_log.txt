@@ -1,7 +1,7 @@
 CSE382 - CITY HOTEL BOOKING DEMAND
 REGRESSION REQUIREMENTS TRACKER AND DEVELOPMENT LOG
 Owner: Ahmed Mokhtar Zahed | Branch: mokhtar/regression
-Snapshot: 2026-12-16, Cairo | Version 1.2
+Snapshot: 2026-12-16, Cairo | Version 1.3
 Repository: https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking
 Recommended repository path: docs/regression_development_log.txt
 
@@ -18,13 +18,12 @@ Sources: CSE382_Project_Description_Milestones(1).pdf, sections 6, 7, 9, 11-13, 
 1. CURRENT CHECKPOINT
 =====================
 M1 regression implementation and report completed and integrated in earlier history.
-M2 internal tasks completed: 10/22 (45.45%). M2.10 A-F verified and published.
-Latest verified published personal HEAD: 3cfc3f5bb4f73daaa9ea419100b672c3b466bc73 (before this tracker update).
-Latest observed origin/develop: b5ed7d9 (abbreviated SHA; full SHA not yet inspected).
-Personal divergence: 0/0; develop divergence: 12/2 at M2.10 publication. Fetch also discovered origin/mohammed/evaluation-pca-lda. Incoming scope not yet inspected; do not merge personal branches directly.
-M2.S02: COMPLETE; incoming scope, backup, merge, post-merge evidence, tests, push and fetch verified.
-17/17 historical regression output files passed checkpoint verification; 4 new comparison tables generated. Repeat execution preserved all 21 output hashes, lengths and modification timestamps. Final test locked; selection.json absent at last check. No official final-test results yet.
-Next: publish this once-per-numbered-task tracker update, inspect incoming develop changes and synchronize safely if appropriate (M2.S03), then M2.11.
+M2 internal tasks completed: 11/22 (50%). M2.11 A-F implementation, push and fresh remote verification complete; this consolidated tracker publication remains pending.
+Latest verified published personal HEAD: 3ea2d4aaff512bb059d79aed32ed05da875387f6 (before this tracker update). Direct remote query confirmed the same SHA; subsequent fetch succeeded. Last local divergence check: personal 0/0, develop 15/0; working tree clean before tracker replacement.
+Latest successfully fetched origin/develop: b5ed7d99b629c7932426c0fe38438859a867754e; Mohammed's personal branch advanced from 5ce1d28 to d0fc9cbbf3c8797850bd0485600482fdf567cb4f, confirmed by direct remote query and fetch. Do not merge personal branches directly.
+M2.S02 and M2.S03: COMPLETE, including successful push and fresh fetch.
+All 28 regression output files verified; 21 historical files unchanged and seven new figures generated, reproduced, visually inspected and backed up. Final test locked; selection.json absent at last check. No official final-test results yet.
+Next: publish this consolidated tracker, then M2.12 PCA coordination and review.
 
 2. OFFICIAL REQUIREMENTS TRACEABILITY
 ====================================
@@ -48,7 +47,7 @@ R16 | 7,12,18 | Final supervised test results | PENDING | authorize after freeze
 R17 | 13,17,18,19,21 | Saved fitted preprocessing/model pipeline and real ADR inference | PENDING | artifact, metadata, integrity checks and new-booking prediction.
 R18 | 13 | Runnable CLI/GUI, analysis, model/tuning/comparison access and selected-model display | SHARED/PENDING | regression CLI integration and full application verification.
 R19 | 15,17,20 | Modular code, dependencies, reproducibility | PARTIAL | source/tests/dependencies exist; final README and reproduction review pending.
-R20 | 17,18 | Evaluation tables, figures, final report, leakage audit | PARTIAL | M1 report complete; M2 original development comparison tables generated and tested; M2 figures/report and final audit integration pending.
+R20 | 17,18 | Evaluation tables, figures, final report, leakage audit | PARTIAL | M1 report complete; M2 original development comparison tables generated and tested; M2 original development figures generated, visually reviewed and pushed; final report and audit integration pending.
 R21 | 17,18,21 | GitHub and identifiable incremental contributions | DONE to current checkpoint | commits below; final integration/review pending.
 R22 | 17,18 | ZIP with README repo URL and submitted SHA, code/results/dependencies; exclude serialized fitted artifacts | SHARED/PENDING | final packaging; artifacts must remain locally available for demo.
 R23 | 17,18,20,21 | Live demonstration and individual understanding of entire workflow | PENDING | TA preparation, integrated application dry run.
@@ -100,7 +99,8 @@ S01 DONE   Earlier synchronization; exact merge SHA, incoming scope and test cou
 S02 DONE    Incoming develop sync: 43e2ffc; backup, merge, integrity checks, tests and publication verified.
 DOC01 DONE Tracker v1.1 published: 22c1795; 206 insertions, push/fetch verified.
 10 DONE Baseline vs tuned comparison: A-F verified and published; 4 tables, 39 rows; 45 dedicated, 362 combined, 517 full passed.
-11 PENDING Regression diagnostic comparison figures.
+S03 DONE    Shared logger synchronization: a8b9165; backup, tests, push and fetch verified.
+11 DONE    Visualization implementation published and fresh remote verification passed. Seven figures, 72 dedicated, 434 combined, 603 full passing tests.
 12 PENDING PCA coordination and review.
 13 PENDING Final selection freeze (coordinate Mohammed Hassan).
 14 PENDING Refit frozen configurations on train+validation under agreed protocol.
@@ -112,7 +112,7 @@ DOC01 DONE Tracker v1.1 published: 22c1795; 206 insertions, push/fetch verified.
 20 PENDING Final regression report.
 21 PENDING Repository integration and reproducibility/packaging review.
 22 PENDING TA discussion preparation.
-Auxiliary S01/S02/DOC01 do not change 22-task denominator. No task marked done before evidence and publication verification.
+Auxiliary S01/S02/S03/DOC01 do not change 22-task denominator. No task marked done before evidence and publication verification.
 
 6. OFFICIAL PERFORMANCE RESULTS (ORIGINAL FEATURES)
 ==================================================
@@ -159,11 +159,11 @@ M2.09 generated 3 search rows, 34 candidate rows, 3 runtime rows; deterministic 
 
 8. SOURCE FILES AND REPRODUCTION
 ================================
-src/regression/models.py, train.py, evaluate.py, baseline.py, tune.py, tune_experiments.py, visualize.py, tuning_summary.py, compare.py.
+src/regression/models.py, train.py, evaluate.py, baseline.py, tune.py, tune_experiments.py, visualize.py, tuning_summary.py, compare.py, comparison_visualize.py.
 config/regression.yaml; docs/leakage/regression.csv; docs/report_sections/regression.md.
 From repository root in activated environment:
   python -m pip check
-  python -m pytest tests/test_regression.py tests/test_regression_tuning.py tests/test_tuning.py tests/test_regression_tuning_summary.py tests/test_regression_comparison.py -q --tb=short
+  python -m pytest tests/test_regression.py tests/test_regression_tuning.py tests/test_tuning.py tests/test_regression_tuning_summary.py tests/test_regression_comparison.py tests/test_regression_comparison_visualize.py -q --tb=short
   python -m pytest -q --tb=short
 Development-stage reproduction only (do not rerun official fits needlessly; preserve locked test and selection guards):
   python -m src.regression.baseline
@@ -172,6 +172,7 @@ Development-stage reproduction only (do not rerun official fits needlessly; pres
   python -m src.regression.tune_experiments --model random_forest
   python -m src.regression.tuning_summary
   python -m src.regression.compare
+  python -m src.regression.comparison_visualize
 After selection freeze do not delete marker or unlock test to bypass safeguards. Final CLI commands and artifact regeneration commands to be verified in later tasks.
 
 9. BACKUPS, GIT AND VERIFICATION
@@ -195,7 +196,21 @@ baseline_tuned_comparison.csv | 9 rows, 25 columns | 4384 bytes | E87034AA48B4E5
 generalization_summary.csv | 6 rows, 26 columns | 3253 bytes | 3D4E3E47063C706E1E5CAF8037289FA62A87740A739B043CC7DCA69ECD80AE83
 validation_ranking.csv | 6 rows, 16 columns | 1883 bytes | 233E8B0C2E983EFFF90723B50DDC9F06F847779603EF23FC3943B0F11C4794DF
 Total 39 rows. 17 historical files exact-byte verified after generation; repeat execution created 0 and reused 4; all 21 hashes, lengths and mtimes unchanged. Canonical split and test lock verified. Preliminary competition ranks 1 RF tuned, 2 RF baseline, 3 DT tuned, 4 DT baseline, 5 Ridge baseline and tuned (tie). No final selection. Comparison percentages use baseline minus tuned divided by baseline; zero baseline undefined; R2 gains absolute; signed error gaps preserve negative values. Runtime ratios describe measured runs, not statistical performance guarantees.
-M2.10 Phase F COMPLETE: Desktop M2_10_PostComparison_Checkpoint.json (21 entries), SHA256 106F0624E46ACE7C6A25B4B1E8A4CB9FE7FCC3640A08102EBE2E60A3FE4DF282; four M2_10_ CSV copies created and byte-verified. All 21 output files passed exact length/hash checks. Four scoped LF rules appended; existing rules preserved. Staged CSVs 4/4 identical to working files and backups. Commit 3cfc3f5bb4f73daaa9ea419100b672c3b466bc73, 2026-12-16 19:30:34 +0200, feat(regression): implement baseline and tuned performance comparison; 7 files, 1598 insertions, 0 deletions; compare.py 987 lines and test_regression_comparison.py 564 lines. Push/fetch verified; clean tree, personal divergence 0/0, develop 12/2. Fetch advanced develop from 9c4a50c to b5ed7d9 and discovered origin/mohammed/evaluation-pca-lda. Incoming changes not yet assessed. Tracker publication pending.
+M2.10 Phase F COMPLETE: Desktop M2_10_PostComparison_Checkpoint.json (21 entries), SHA256 106F0624E46ACE7C6A25B4B1E8A4CB9FE7FCC3640A08102EBE2E60A3FE4DF282; four M2_10_ CSV copies created and byte-verified. All 21 output files passed exact length/hash checks. Four scoped LF rules appended; existing rules preserved. Staged CSVs 4/4 identical to working files and backups. Commit 3cfc3f5bb4f73daaa9ea419100b672c3b466bc73, 2026-12-16 19:30:34 +0200, feat(regression): implement baseline and tuned performance comparison; 7 files, 1598 insertions, 0 deletions; compare.py 987 lines and test_regression_comparison.py 564 lines. Push/fetch verified; clean tree, personal divergence 0/0, develop 12/2. Fetch advanced develop from 9c4a50c to b5ed7d9 and discovered origin/mohammed/evaluation-pca-lda. Incoming changes subsequently assessed in S03. Tracker v1.2 published as 104561992124a8d43b805d3277425411c6a5cc28; 1 file, 41 insertions, 28 deletions; push/fetch verified, personal 0/0, develop 13/2.
+
+M2.S03 (2026-12-16): PR #9, shared experiment_logger.py accepts clustering searches without successful candidates only with empty best_params and null best_cv_score; supervised restrictions retained. Incoming 3 files (docs/interfaces.md, src/tuning/experiment_logger.py, tests/test_logger_no_winner.py), 126 insertions, 4 deletions, zero overlap with 26 local files. Backup ../Git_Backups/Mokhtar_M2_PreSync_S03_1045619.bundle, 2134340 bytes, 662 objects, 12 refs, complete history verified. SHA256 76A76C337C2E7FA5F6DCC64071A7A0B8F93D15E15CDC6F5B5EC0DABB6E82E0E4.
+Merge a8b91651b12428a140c53934132050ead1c55fa9, 19:34:39 +0200, parents 104561992124a8d43b805d3277425411c6a5cc28 and b5ed7d99b629c7932426c0fe38438859a867754e; ort, no conflicts. Pre/post 21 files, raw H2, canonical split, 34 successful candidates and 3 baseline/3 tuned configurations verified; reused 3 tuning summaries and 4 comparison tables without changing timestamps. 14 new logger tests in 0.83s; 362 combined in 32.55s; 531 full in 33.99s (5 skipped, 15 warnings), no failures. pip check and Git checks passed. Push succeeded; initial fetch timeout followed by successful fetch, personal 0/0, develop 14/0, clean tree.
+M2.11 A-E: inspected seven CSVs (79 rows) and five historical PNGs. Separate comparison_visualize.py preserves M1 module. Matplotlib 3.9.2, Pillow 13.0.0, Agg backend, 300 DPI; seven plots from existing development evidence, no additional official fitting reported. Syntax passed; 72 dedicated tests in 22.27s (264 warnings); 434 combined in 38.06s (264 warnings); 603 full in 45.24s (5 skipped, 265 warnings), no failures. pip check clean; protected tracked paths unchanged; git fsck checked 547 objects. All seven figures visually reviewed via uploaded previews; original PNG dimensions and hashes verified locally. Rerun created 0 and reused 7; all 28 hashes, lengths and mtimes unchanged. Final test locked and selection absent. 
+M2.11 figure identities (filename | dimensions | bytes | SHA256):
+comparison_mae_by_split.png | 3300x1650 | 136576 | 3B4CD0CADA888BFD6E804FBE01EE967EE1AE9328D289BE022DCEA6570EA0AEAE
+comparison_validation_metrics.png | 3300x2400 | 252926 | ACBF88D46265BB6DF093C2A51F18EDFFE9EE7EC71758720AA0C413DD7BEA5A73
+comparison_generalization_gaps.png | 3300x1650 | 150830 | DCA70F52A15549C34655CF950957283EA38CF06B83D606999EA7F94FE4468D6C
+comparison_accuracy_runtime.png | 3000x1800 | 139935 | 46445C82ACB0A61E5E9C43BE6538F4CA73842BF5D668D8181D527639DE4E0DBE
+comparison_tuning_improvements.png | 3600x1650 | 154141 | 3687EEC0B5E350E20B4FC6F51948097B72E9C9AA0B68D6FE4D956CEC7EB5C15A
+comparison_search_candidates.png | 3300x3300 | 282567 | 49286D80D497F45B8DA83F273C421D22B64AC39009ED3036452BB29443CD3BA0
+comparison_validation_ranking.png | 3000x1650 | 138575 | 232076B15DF7867DDCA544E699F8143E766A3B067777BD0C43A55E02A940AD7D
+Total 1255550 bytes. DT validation gap reduced 73.98%; RF gap slightly increased despite MAE improvement; Ridge unchanged. Measured full-fit times change +30.42%, -62.45%, +97.13% respectively; exclude search time and are not repeated benchmarks. Candidate error bars are fold SD, not confidence intervals; enumeration is not convergence. Ranking remains preliminary.
+M2.11 F: Desktop M2_11_PostVisualization_Checkpoint.json, 28 entries, SHA256 FC8D85CE9C6F6BC2FE21742D7C8F2D700FE9D4FA33D4573DDD08AC8E32C6D325. Seven M2_11_ PNG backups verified; previous checkpoint preserved. Staged PNGs 7/7 exact bytes; nine additions, no attributes modification. Commit 3ea2d4aaff512bb059d79aed32ed05da875387f6 at 20:22:09 +0200, feat(regression): generate reproducible model comparison figures; 2834 insertions, zero deletions; module 1832 lines, tests 1002 lines. First push failed, second succeeded. Subsequent fetch attempts failed on port 443; cached personal 0/0, develop 15/0, clean tree. Subsequent diagnostics confirmed DNS, TCP 443 and HTTPS 200 OK; no Git proxy configuration detected. Direct git ls-remote confirmed personal SHA 3ea2d4aaff512bb059d79aed32ed05da875387f6, develop b5ed7d99b629c7932426c0fe38438859a867754e and Mohammed branch d0fc9cbbf3c8797850bd0485600482fdf567cb4f; git fetch origin then succeeded. Root cause of intermittent connectivity remains unknown. Do not recreate commit.
 
 10. KNOWN LIMITATIONS AND RESOLUTIONS
 ====================================
@@ -203,9 +218,10 @@ M2.10 Phase F COMPLETE: Desktop M2_10_PostComparison_Checkpoint.json (21 entries
 - Intermittent GitHub port 443 connectivity failures; later retries succeeded. Root cause unknown; do not fabricate diagnosis or recreate commits.
 - Windows LF/CRLF: official evidence integrity requires exact byte identity, without normalization. M2.09 summary CSVs explicitly LF; four M2.10 CSV LF rules verified and published.
 - Tuning checkpoints are per search/model, not per candidate; no complete historical config fingerprint. Single-writer only; no crash-atomic guarantee for multi-file publications. Summary rollback tested for OSError/KeyboardInterrupt; tuned publication catches Exception, not all BaseException.
+- Visualization reproducibility verified in the same environment only; no cross-platform PNG identity guarantee. Publication assumes a single writer; no crash-atomic multi-file guarantee. Matplotlib/Pyparsing deprecations (264) and existing Joblib Windows CPU detection warning (1) in full suite; no dependency upgrades or suppression.
 - Extreme ADR retained, feature timing uncertain, random split not chronological validation. No claim of statistical significance or production readiness.
 - DT complete command wall time unavailable. Do not estimate as observed.
-- Original development comparison tables generated, verified and published; diagnostic figures, PCA, final selection/test, artifact, inference and application not yet complete. Existing results do not establish end-to-end requirement satisfaction.
+- Original development comparison tables generated, verified and published; diagnostic figures complete, published and fresh remote verification passed. PCA, final selection/test, artifact, inference and application not yet complete. Existing results do not establish end-to-end requirement satisfaction.
 
 11. TRACKER UPDATE PROCEDURE
 ============================
@@ -216,4 +232,5 @@ CHANGE LOG
 2026-12-16 | v1.0 | Initial requirements mapping and consolidated history through M2.09, M2.10 A/B and M2.S02 inspection/backup. Created as standalone TXT; repository copy/commit not yet performed. Official requirement sections consulted from Library project specification; team-specific workflow from prior project history. Final team acceptance not assessed.
 2026-12-16 | v1.1 | M2.S02 closed: verified backup metadata, conflict-free merge, post-merge integrity, 472 passing full-suite tests and successful remote publication. Requirements R04/R10/R19/R21 evidence strengthened; no additional official requirement claimed complete. M2.DOC01 repository placement and commit pending.
 2026-12-16 | v1.2 | DOC01 published; M2.10 A-F verified and published. R11/R12/R15/R19/R20 evidence strengthened. Historical identifiers/counts not supported by available evidence marked unverified or removed; exact-byte integrity rule clarified.
-NEXT ENTRY: M2.11 completion, including this tracker publication and any intervening synchronization evidence.
+2026-12-16 | v1.3 | v1.2 publication and S03 closure recorded; M2.11 completion, successful push and fresh remote verification recorded. R11/R12/R19/R20/R21 evidence strengthened; no final selection or final-test claim.
+NEXT ENTRY: M2.12 completion, including v1.3 tracker publication.
