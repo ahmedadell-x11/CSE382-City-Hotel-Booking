@@ -1,10 +1,10 @@
 # Preliminary Experimental Integrity and Leakage Review
 
-**Project:** CSE382 — City Hotel Booking Demand  
-**Dataset:** H2 — City Hotel  
-**Reviewer:** Mohammed Hassan Mohammed  
-**Milestone:** Milestone 1  
-**Review date:** December 16, 2026  
+**Project:** CSE382 — City Hotel Booking Demand
+**Dataset:** H2 — City Hotel
+**Reviewer:** Mohammed Hassan Mohammed
+**Milestone:** Milestone 1
+**Review date:** December 16, 2026
 **Status:** Preliminary review completed; final experimental integrity verification pending.
 
 ## 1. Purpose

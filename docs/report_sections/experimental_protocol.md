@@ -1,8 +1,8 @@
 # Experimental Protocol
 
-**Project:** CSE382 — City Hotel Booking Demand  
-**Author:** Mohammed Hassan Mohammed  
-**Responsibility:** PCA/LDA, Evaluation and Experimental Integrity  
+**Project:** CSE382 — City Hotel Booking Demand
+**Author:** Mohammed Hassan Mohammed
+**Responsibility:** PCA/LDA, Evaluation and Experimental Integrity
 **Milestone:** 1
 
 ## 1. Dataset Partitioning and Reproducibility

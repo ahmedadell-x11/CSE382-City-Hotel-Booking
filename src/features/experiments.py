@@ -1,7 +1,6 @@
 """Controlled PCA and LDA development experiments."""
 
 from time import perf_counter
-from src.features import experiments as experiment_module
 import numpy as np
 
 from sklearn.base import clone
