@@ -264,3 +264,34 @@ def test_original_identifier_rejects_pca_pipeline(
             split="validation",
             representation="original",
         )
+
+def test_tuned_parameters_recorded(config):
+    """Ensure tuned parameters are preserved in experiment records."""
+
+    pipeline = train_model(
+        "logistic_regression",
+        config,
+        params={
+            "C": 100.0,
+            "class_weight": "balanced",
+        },
+    )
+
+    result = evaluate_model(
+        pipeline,
+        "logistic_regression",
+        config,
+        configuration="tuned",
+        split="validation",
+    )
+
+    parameters = result["parameters"]
+
+    assert parameters["C"] == 100.0
+    assert parameters["class_weight"] == "balanced"
+    assert parameters["max_iter"] == 1000
+    assert parameters["random_state"] == 42
+    assert parameters["solver"] == "lbfgs"
+
+    assert result["configuration"] == "tuned"
+    assert result["evaluation_split"] == "validation"
