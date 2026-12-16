@@ -305,10 +305,17 @@ def _validate_candidate_score(task: str, candidate: dict) -> None:
 
 
 def _validate_best_candidate(record: dict) -> None:
-    """Require the reported winner to be a successful, optimal candidate."""
+    """Validate an optimal winner or a clustering search with no winner."""
     successful = [c for c in record["candidates"] if c["status"] == "ok"]
     if not successful:
-        raise ValueError("Search requires at least one successful candidate.")
+        if record["task"] != "clustering":
+            raise ValueError("Search requires at least one successful candidate.")
+        if record["best_params"] != {} or record["best_cv_score"] is not None:
+            raise ValueError(
+                "Clustering search with no successful candidate requires "
+                "empty best_params and null best_cv_score."
+            )
+        return
 
     def score(value):
         if type(value) not in (int, float) or not math.isfinite(value):
