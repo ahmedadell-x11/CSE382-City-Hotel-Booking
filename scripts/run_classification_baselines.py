@@ -172,8 +172,8 @@ def build_cv_record(validation_record, cv_result):
 # 4. MAIN BASELINE EXPERIMENT
 # ============================================================
 
-def main():
-
+def main(config=None, model=None):
+    
     print("=" * 70)
     print("CLASSIFICATION M1 - BASELINE REPRODUCTION")
     print("=" * 70)
@@ -182,7 +182,8 @@ def main():
     # Load and validate configuration
     # --------------------------------------------------------
 
-    config = load_config_for_tasks(["classification"])
+    if config is None:
+        config = load_config_for_tasks(["classification"])    
 
     if config["evaluation"]["final_test_locked"] is not True:
         raise PermissionError(
@@ -210,6 +211,11 @@ def main():
         raise ValueError(
             "Classification model configuration mismatch."
         )
+    if model is not None and model not in MODELS:
+        raise ValueError("Unsupported classification model.")
+
+    selected_models = MODELS if model is None else (model,)
+
 
     # --------------------------------------------------------
     # Load existing experimental records
@@ -275,7 +281,7 @@ def main():
     # RUN ALL THREE MODELS
     # ========================================================
 
-    for model_name in MODELS:
+    for model_name in selected_models:
 
         print("\n" + "=" * 70)
         print("TRAINING MODEL:", model_name)
@@ -384,7 +390,7 @@ def main():
             f"classification:{model}:"
             f"baseline:original:{split}:supervised"
         )
-        for model in MODELS
+        for model in selected_models
         for split in ("cv", "validation")
     }
 
@@ -453,7 +459,7 @@ def main():
     print("CLASSIFICATION BASELINE SUMMARY")
     print("=" * 70)
 
-    print("Models evaluated:", len(MODELS))
+    print("Models evaluated:", len(selected_models))
     print("CV folds:", config["evaluation"]["cv_folds"])
     print("New records added:", new_count)
     print("Existing records verified:", verified_count)
