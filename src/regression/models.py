@@ -2,6 +2,7 @@
 """Configuration-driven regression model constructors."""
 
 from sklearn.base import BaseEstimator
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Ridge
 from sklearn.tree import DecisionTreeRegressor
 
@@ -35,6 +36,7 @@ def get_model(
     constructors = {
         "ridge": Ridge,
         "decision_tree": DecisionTreeRegressor,
+        "random_forest": RandomForestRegressor,
     }
 
     if model_name not in constructors:

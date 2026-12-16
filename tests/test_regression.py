@@ -12,6 +12,7 @@ from PIL import Image
 from sklearn.exceptions import NotFittedError
 from sklearn.linear_model import Ridge
 from sklearn.tree import DecisionTreeRegressor
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.model_selection import PredefinedSplit
 from sklearn.base import clone
 
@@ -1070,6 +1071,561 @@ def test_decision_tree_final_test_locked(
             pipeline,
             "decision_tree",
             regression_config,
+            configuration="baseline",
+            split="test",
+        )
+
+    assert synthetic_data[2] == []
+
+
+
+# ============================================================
+# Milestone 2: Random Forest Regression
+# ============================================================
+
+
+@pytest.fixture
+def random_forest_config(regression_config):
+    """Use a smaller forest for fast synthetic integration tests."""
+
+    config = deepcopy(regression_config)
+
+    config["task_settings"]["regression"]["models"][
+        "random_forest"
+    ]["n_estimators"] = 5
+
+    return config
+
+
+def fresh_random_forest_pipeline(config):
+    """Construct an unfitted original-feature Random Forest pipeline."""
+
+    return build_model_pipeline(
+        task="regression",
+        estimator=get_model("random_forest", config),
+        config=config,
+        scale_numeric=False,
+        dense_output=False,
+    )
+
+
+def test_random_forest_constructor(regression_config):
+    """Verify the actual baseline configuration and fresh instances."""
+
+    config = regression_config
+    original = deepcopy(config)
+
+    first = get_model("random_forest", config)
+    second = get_model("random_forest", config)
+
+    assert isinstance(first, RandomForestRegressor)
+    assert first is not second
+
+    configured = config["task_settings"]["regression"]["models"][
+        "random_forest"
+    ]
+
+    for name, value in configured.items():
+        assert first.get_params(deep=False)[name] == value
+
+    assert first.n_estimators == 100
+    assert first.random_state == 42
+    assert first.n_jobs == 1
+    assert first.bootstrap is True
+    assert first.max_depth is None
+    assert not hasattr(first, "estimators_")
+    assert config == original
+
+
+def test_random_forest_missing_configuration(regression_config):
+    """Reject construction when model configuration is missing."""
+
+    del regression_config["task_settings"]["regression"]["models"][
+        "random_forest"
+    ]
+
+    with pytest.raises(
+        ValueError,
+        match="Missing regression configuration",
+    ):
+        get_model("random_forest", regression_config)
+
+
+def test_random_forest_configuration_driven_parameters(
+    regression_config,
+):
+    """Verify that constructor parameters are not hardcoded."""
+
+    config = regression_config
+
+    settings = config["task_settings"]["regression"]["models"][
+        "random_forest"
+    ]
+
+    settings["n_estimators"] = 10
+    settings["max_depth"] = 5
+    settings["min_samples_leaf"] = 3
+    settings["random_state"] = 17
+
+    original = deepcopy(config)
+
+    estimator = get_model("random_forest", config)
+
+    assert estimator.n_estimators == 10
+    assert estimator.max_depth == 5
+    assert estimator.min_samples_leaf == 3
+    assert estimator.random_state == 17
+    assert config == original
+
+
+def test_random_forest_training_pipeline(
+    random_forest_config,
+    synthetic_data,
+):
+    """Verify training-only preprocessing and ensemble fitting."""
+
+    config = random_forest_config
+    original = deepcopy(config)
+
+    partitions, _, calls = synthetic_data
+    X, y = partitions["train"]
+
+    pipeline = train.train_model("random_forest", config)
+
+    assert list(pipeline.named_steps) == [
+        "preprocess",
+        "model",
+    ]
+
+    estimator = pipeline.named_steps["model"]
+
+    assert isinstance(estimator, RandomForestRegressor)
+    assert hasattr(estimator, "estimators_")
+    assert len(estimator.estimators_) == 5
+
+    assert all(
+        isinstance(tree, DecisionTreeRegressor)
+        for tree in estimator.estimators_
+    )
+
+    assert np.isfinite(pipeline.fit_seconds_)
+    assert pipeline.fit_seconds_ >= 0
+
+    predictions = pipeline.predict(X)
+
+    assert predictions.shape == y.shape
+    assert np.isfinite(predictions).all()
+
+    preprocessor = pipeline.named_steps["preprocess"]
+
+    numeric = preprocessor.named_transformers_["numeric"]
+    categorical = preprocessor.named_transformers_["categorical"]
+
+    assert "imputer" in numeric.named_steps
+    assert "scaler" not in numeric.named_steps
+
+    columns = config["task_settings"]["regression"][
+        "numeric_features"
+    ]
+
+    expected_medians = np.nanmedian(
+        X[columns].to_numpy(),
+        axis=0,
+    )
+
+    np.testing.assert_allclose(
+        numeric.named_steps["imputer"].statistics_,
+        expected_medians,
+    )
+
+    encoder = categorical.named_steps["encoder"]
+
+    assert encoder.handle_unknown == "ignore"
+    assert encoder.sparse_output is True
+
+    # Verify that the ensemble prediction is the mean
+    # of its individual Decision Tree predictions.
+    transformed = preprocessor.transform(X)
+
+    tree_predictions = np.vstack([
+        tree.predict(transformed)
+        for tree in estimator.estimators_
+    ])
+
+    np.testing.assert_allclose(
+        predictions,
+        tree_predictions.mean(axis=0),
+        rtol=1e-9,
+        atol=1e-8,
+    )
+
+    assert calls == ["train"]
+    assert config == original
+
+
+def test_random_forest_training_parameter_overrides(
+    random_forest_config,
+    synthetic_data,
+):
+    """Verify optional estimator overrides without config mutation."""
+
+    config = random_forest_config
+    original = deepcopy(config)
+
+    params = {
+        "n_estimators": 7,
+        "max_depth": 3,
+        "min_samples_leaf": 4,
+        "max_features": 0.5,
+    }
+
+    original_params = deepcopy(params)
+
+    pipeline = train.train_model(
+        "random_forest",
+        config,
+        params=params,
+    )
+
+    estimator = pipeline.named_steps["model"]
+
+    assert estimator.n_estimators == 7
+    assert estimator.max_depth == 3
+    assert estimator.min_samples_leaf == 4
+    assert estimator.max_features == 0.5
+
+    assert len(estimator.estimators_) == 7
+
+    assert all(
+        tree.get_depth() <= 3
+        for tree in estimator.estimators_
+    )
+
+    assert synthetic_data[2] == ["train"]
+    assert config == original
+    assert params == original_params
+
+
+def test_random_forest_repeatability(
+    random_forest_config,
+    synthetic_data,
+):
+    """Verify repeatable predictions with the configured seed."""
+
+    config = random_forest_config
+
+    first = train.train_model("random_forest", config)
+    second = train.train_model("random_forest", config)
+
+    X_validation, _ = synthetic_data[0]["validation"]
+
+    np.testing.assert_array_equal(
+        first.predict(X_validation),
+        second.predict(X_validation),
+    )
+
+    assert (
+        first.named_steps["model"]
+        is not second.named_steps["model"]
+    )
+
+    assert synthetic_data[2] == ["train", "train"]
+
+
+def test_random_forest_cv_matches_independent_folds(
+    random_forest_config,
+    synthetic_data,
+):
+    """Compare CV metrics against manual canonical folds."""
+
+    config = random_forest_config
+    original = deepcopy(config)
+
+    partitions, saved, calls = synthetic_data
+    X, y = partitions["train"]
+
+    pipeline = fresh_random_forest_pipeline(config)
+
+    record = evaluate.evaluate_cv(
+        pipeline,
+        "random_forest",
+        config,
+        configuration="baseline",
+        representation="original",
+    )
+
+    expected = []
+
+    cv = PredefinedSplit(saved["train"]["cv_fold"])
+
+    for fit_indices, held_out_indices in cv.split():
+
+        fitted = clone(pipeline).fit(
+            X.iloc[fit_indices],
+            y.iloc[fit_indices],
+        )
+
+        predictions = fitted.predict(
+            X.iloc[held_out_indices]
+        )
+
+        expected.append(
+            independent_metrics(
+                y.iloc[held_out_indices],
+                predictions,
+            )
+        )
+
+    assert len(expected) == 5
+
+    for key in ("mae", "mse", "rmse", "r2"):
+
+        mean_metric = np.mean([
+            metrics[key]
+            for metrics in expected
+        ])
+
+        assert record["metrics"][key] == pytest.approx(
+            mean_metric,
+            rel=1e-9,
+            abs=1e-8,
+        )
+
+    assert record["experiment_id"] == (
+        "regression:random_forest:baseline:"
+        "original:cv:supervised"
+    )
+
+    assert record["model"] == "random_forest"
+    assert record["configuration"] == "baseline"
+    assert record["representation"] == "original"
+    assert record["evaluation_split"] == "cv"
+
+    assert record["preprocessing"] == (
+        "schema_v1:unscaled:sparse"
+    )
+
+    assert record["split_hash"] == (
+        saved["manifest"]["split_hash"]
+    )
+
+    assert record["parameters"] == get_model(
+        "random_forest", config
+    ).get_params(deep=False)
+
+    assert np.isfinite(record["training_time"])
+    assert record["training_time"] >= 0
+
+    # CV fits cloned pipelines, not the original estimator.
+    assert not hasattr(
+        pipeline.named_steps["model"],
+        "estimators_",
+    )
+
+    assert calls == ["train"]
+    assert config == original
+
+
+def test_random_forest_validation_without_refitting(
+    random_forest_config,
+    synthetic_data,
+    monkeypatch,
+):
+    """Verify validation without refitting the forest."""
+
+    config = random_forest_config
+    original = deepcopy(config)
+
+    pipeline = train.train_model(
+        "random_forest",
+        config,
+    )
+
+    X, y = synthetic_data[0]["validation"]
+
+    predictions = pipeline.predict(X)
+    expected = independent_metrics(y, predictions)
+
+    estimator = pipeline.named_steps["model"]
+
+    original_trees = tuple(estimator.estimators_)
+
+    original_values = [
+        tree.tree_.value.copy()
+        for tree in original_trees
+    ]
+
+    def forbidden_fit(*args, **kwargs):
+        pytest.fail(
+            "Validation must not refit the Random Forest."
+        )
+
+    monkeypatch.setattr(
+        pipeline,
+        "fit",
+        forbidden_fit,
+    )
+
+    monkeypatch.setattr(
+        estimator,
+        "fit",
+        forbidden_fit,
+    )
+
+    record = evaluate.evaluate_model(
+        pipeline,
+        "random_forest",
+        config,
+        configuration="baseline",
+        split="validation",
+        representation="original",
+    )
+
+    assert record["metrics"] == pytest.approx(expected)
+
+    assert record["experiment_id"] == (
+        "regression:random_forest:baseline:"
+        "original:validation:supervised"
+    )
+
+    assert record["preprocessing"] == (
+        "schema_v1:unscaled:sparse"
+    )
+
+    assert record["training_time"] == pipeline.fit_seconds_
+
+    assert record["split_hash"] == (
+        synthetic_data[1]["manifest"]["split_hash"]
+    )
+
+    assert len(estimator.estimators_) == len(original_trees)
+
+    for current, previous, values in zip(
+        estimator.estimators_,
+        original_trees,
+        original_values,
+    ):
+
+        assert current is previous
+
+        np.testing.assert_array_equal(
+            current.tree_.value,
+            values,
+        )
+
+    np.testing.assert_array_equal(
+        pipeline.predict(X),
+        predictions,
+    )
+
+    assert synthetic_data[2] == ["train", "validation"]
+    assert config == original
+
+
+def test_random_forest_baseline_parameter_mismatch(
+    random_forest_config,
+    synthetic_data,
+):
+    """Reject changed parameters labelled as a baseline."""
+
+    config = random_forest_config
+
+    pipeline = fresh_random_forest_pipeline(config)
+
+    pipeline.set_params(model__max_depth=5)
+
+    with pytest.raises(
+        ValueError,
+        match="Baseline parameters",
+    ):
+        evaluate.evaluate_cv(
+            pipeline,
+            "random_forest",
+            config,
+            configuration="baseline",
+        )
+
+    assert synthetic_data[2] == []
+
+
+def test_random_forest_estimator_mismatch(
+    random_forest_config,
+    synthetic_data,
+):
+    """Reject an incorrectly labelled Decision Tree pipeline."""
+
+    config = random_forest_config
+
+    pipeline = fresh_decision_tree_pipeline(config)
+
+    with pytest.raises(
+        ValueError,
+        match="Estimator does not match",
+    ):
+        evaluate.evaluate_cv(
+            pipeline,
+            "random_forest",
+            config,
+        )
+
+    assert synthetic_data[2] == []
+
+
+@pytest.mark.parametrize(
+    "split",
+    ["validation", "test", "unknown"],
+)
+def test_random_forest_invalid_training_split(
+    random_forest_config,
+    synthetic_data,
+    split,
+):
+    """Restrict fitting to authorized training partitions."""
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid regression training split",
+    ):
+        train.train_model(
+            "random_forest",
+            random_forest_config,
+            split=split,
+        )
+
+    assert synthetic_data[2] == []
+
+
+def test_random_forest_combined_training_locked(
+    random_forest_config,
+    synthetic_data,
+):
+    """Prevent premature combined training and validation fitting."""
+
+    with pytest.raises(PermissionError):
+        train.train_model(
+            "random_forest",
+            random_forest_config,
+            split="train_validation",
+        )
+
+    assert synthetic_data[2] == []
+
+
+def test_random_forest_final_test_locked(
+    random_forest_config,
+    synthetic_data,
+):
+    """Prevent unauthorized final-test evaluation."""
+
+    pipeline = fresh_random_forest_pipeline(
+        random_forest_config
+    )
+
+    with pytest.raises(PermissionError):
+        evaluate.evaluate_model(
+            pipeline,
+            "random_forest",
+            random_forest_config,
             configuration="baseline",
             split="test",
         )
