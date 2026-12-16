@@ -1,0 +1,590 @@
+"""Development-result comparison and deterministic model selection."""
+
+import csv
+import hashlib
+import json
+import math
+
+import pandas as pd
+
+from src.tuning.experiment_logger import (
+    METRIC_KEYS,
+    MODEL_IDS,
+    RESULT_COLUMNS,
+    _canonical_split_hash,
+    _check_split_identity,
+    _normalize_json,
+    _validate_result_record,
+)
+
+from src.utils.config import PROJECT_ROOT
+
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+TASKS = (
+    "regression",
+    "classification",
+    "clustering",
+    "dimensionality_reduction",
+)
+
+REDUCTION_MODELS = {
+    "ridge": "regression",
+    "logistic_regression": "classification",
+}
+
+REDUCTION_REPRESENTATIONS = {
+    "regression": ("original", "pca"),
+    "classification": ("original", "pca", "lda"),
+}
+
+
+def _directory(task, config):
+    """Return the configured output directory."""
+
+    return PROJECT_ROOT / config["paths"]["outputs"] / task
+
+
+# ============================================================
+# METRIC VALIDATION
+# ============================================================
+
+
+def _number(
+    value,
+    name,
+    minimum=None,
+    maximum=None,
+    nullable=False,
+):
+    """Validate a numerical metric."""
+
+    if value is None and nullable:
+        return
+
+    if (
+        type(value) not in (int, float)
+        or not math.isfinite(value)
+    ):
+        raise ValueError(f"Invalid numeric metric: {name}.")
+
+    if minimum is not None and value < minimum:
+        raise ValueError(f"Metric below minimum: {name}.")
+
+    if maximum is not None and value > maximum:
+        raise ValueError(f"Metric above maximum: {name}.")
+
+
+def _validate_metric_values(record):
+    """Validate metrics according to the underlying task."""
+
+    task = record["task"]
+    representation = record["representation"]
+
+    if task == "dimensionality_reduction":
+
+        task = REDUCTION_MODELS.get(record["model"])
+
+        if (
+            task is None
+            or representation not in REDUCTION_REPRESENTATIONS[task]
+        ):
+            raise ValueError(
+                "Invalid reduction model/representation combination."
+            )
+
+        if record["preprocessing"] != "schema_v1:scaled:dense":
+            raise ValueError(
+                "Reduction comparisons require scaled dense preprocessing."
+            )
+
+    elif representation != "original":
+        raise ValueError(
+            "Reduced records belong in dimensionality_reduction."
+        )
+
+    metrics = record["metrics"]
+
+    if set(metrics) != METRIC_KEYS[task]:
+        raise ValueError(
+            "Metric schema does not match the underlying task."
+        )
+
+    # Regression metrics.
+    if task == "regression":
+
+        for name in ("mae", "mse", "rmse"):
+            _number(metrics[name], name, minimum=0)
+
+        _number(
+            metrics["r2"],
+            "r2",
+            maximum=1,
+            nullable=True,
+        )
+
+    # Classification metrics.
+    elif task == "classification":
+
+        for name in (
+            "accuracy",
+            "precision",
+            "recall",
+            "f1",
+            "roc_auc",
+            "pr_auc",
+        ):
+            _number(
+                metrics[name],
+                name,
+                minimum=0,
+                maximum=1,
+                nullable=name in {"roc_auc", "pr_auc"},
+            )
+
+        matrix = metrics["confusion_matrix"]
+
+        if (
+            not isinstance(matrix, list)
+            or len(matrix) != 2
+            or any(
+                not isinstance(row, list) or len(row) != 2
+                for row in matrix
+            )
+            or any(
+                type(n) is not int or n < 0
+                for row in matrix
+                for n in row
+            )
+            or sum(map(sum, matrix)) == 0
+        ):
+            raise ValueError("Invalid confusion matrix.")
+
+    # Clustering metrics.
+    else:
+
+        _number(
+            metrics["silhouette"],
+            "silhouette",
+            minimum=-1,
+            maximum=1,
+            nullable=True,
+        )
+
+        _number(
+            metrics["davies_bouldin"],
+            "davies_bouldin",
+            minimum=0,
+            nullable=True,
+        )
+
+        count = metrics["n_clusters"]
+        sizes = metrics["cluster_sizes"]
+
+        if (
+            type(count) is not int
+            or count < 1
+            or not isinstance(sizes, dict)
+            or len(sizes) != count
+            or any(
+                type(n) is not int or n <= 0
+                for n in sizes.values()
+            )
+        ):
+            raise ValueError("Invalid cluster counts or sizes.")
+
+
+# ============================================================
+# RECORD PARSING
+# ============================================================
+
+
+def _parse_record(row):
+    """Convert CSV strings into their original data types."""
+
+    record = dict(row)
+
+    record["parameters"] = json.loads(record["parameters"])
+    record["metrics"] = json.loads(record["metrics"])
+    record["training_time"] = float(record["training_time"])
+    record["seed"] = int(record["seed"])
+
+    return _normalize_json(record)
+
+
+def _validate_development_pairs(records):
+    """Require consistent CV and validation records."""
+
+    pairs = {}
+
+    for row in records:
+
+        if row["task"] == "clustering":
+            continue
+
+        key = (
+            row["task"],
+            row["model"],
+            row["configuration"],
+            row["representation"],
+        )
+
+        pairs.setdefault(key, {})[
+            row["evaluation_split"]
+        ] = row
+
+    for key, pair in pairs.items():
+
+        if set(pair) != {"cv", "validation"}:
+            raise ValueError(
+                f"Missing CV/validation pair: {key}."
+            )
+
+        for field in (
+            "parameters",
+            "preprocessing",
+            "split_hash",
+            "seed",
+            "sample_id",
+        ):
+            if pair["cv"][field] != pair["validation"][field]:
+                raise ValueError(
+                    f"Inconsistent CV/validation {field}: {key}."
+                )
+
+    # Reduction baselines must vary only the representation.
+    for key, pair in pairs.items():
+
+        task, model, configuration, representation = key
+
+        if (
+            task == "dimensionality_reduction"
+            and configuration == "baseline"
+            and representation != "original"
+        ):
+
+            control = pairs.get(
+                (task, model, configuration, "original")
+            )
+
+            if control is not None:
+
+                for field in (
+                    "parameters",
+                    "preprocessing",
+                    "split_hash",
+                    "seed",
+                ):
+                    if (
+                        pair["validation"][field]
+                        != control["validation"][field]
+                    ):
+                        raise ValueError(
+                            f"Reduction baseline differs "
+                            f"from its control: {field}."
+                        )
+
+    return pairs
+
+
+# ============================================================
+# RESULT COLLECTION
+# ============================================================
+
+
+def _read_task_results(task, config):
+    """Read and validate one task's result records."""
+
+    directory = _directory(task, config)
+    path = directory / "results.csv"
+
+    # Missing task files are permitted during development.
+    if not path.exists():
+        return []
+
+    records = []
+    seen_ids = set()
+
+    expected_hash = None
+    sample_hashes = {}
+    sample_preprocessing = set()
+
+    with path.open(encoding="utf-8", newline="") as file:
+
+        reader = csv.DictReader(file)
+
+        if reader.fieldnames != RESULT_COLUMNS:
+            raise ValueError(
+                f"Unexpected results schema: {path}."
+            )
+
+        for line, row in enumerate(reader, 2):
+
+            if (
+                None in row
+                or any(value is None for value in row.values())
+            ):
+                raise ValueError(
+                    f"Malformed CSV row: {path}:{line}."
+                )
+
+            # Final-test metrics must not influence development.
+            if (
+                task != "clustering"
+                and row["evaluation_split"] == "test"
+            ):
+                continue
+
+            try:
+
+                record = _parse_record(row)
+
+                _validate_result_record(task, record)
+                _validate_metric_values(record)
+
+                if task != "clustering":
+
+                    if expected_hash is None:
+                        expected_hash = _canonical_split_hash(config)
+
+                    _check_split_identity(record, expected_hash)
+
+                else:
+
+                    sample_id = record["sample_id"]
+
+                    previous = sample_hashes.setdefault(
+                        sample_id,
+                        record["split_hash"],
+                    )
+
+                    if previous != record["split_hash"]:
+                        raise ValueError(
+                            "Inconsistent clustering sample hash."
+                        )
+
+                    if sample_id == "common_sample":
+                        sample_preprocessing.add(
+                            record["preprocessing"]
+                        )
+
+                experiment_id = record["experiment_id"]
+
+                if experiment_id in seen_ids:
+                    raise ValueError("Duplicate experiment_id.")
+
+                seen_ids.add(experiment_id)
+                records.append(record)
+
+            except (ValueError, TypeError, KeyError) as exc:
+
+                raise ValueError(
+                    f"{path}:{line}: {exc}"
+                ) from exc
+
+    # Verify the clustering sample against its saved checksum.
+    if "common_sample" in sample_hashes:
+
+        sample_path = directory / "sample_indices.csv"
+
+        if not sample_path.is_file():
+            raise ValueError(
+                "Missing canonical clustering sample_indices.csv."
+            )
+
+        actual = hashlib.sha256(
+            sample_path.read_bytes()
+        ).hexdigest()
+
+        if sample_hashes["common_sample"] != actual:
+            raise ValueError("Clustering sample checksum mismatch.")
+
+        if len(sample_preprocessing) != 1:
+            raise ValueError(
+                "Inconsistent common-sample preprocessing."
+            )
+
+    _validate_development_pairs(records)
+
+    return records
+
+
+def compare_results(config: dict) -> pd.DataFrame:
+    """Combine available validated development results."""
+
+    records = [
+        row
+        for task in TASKS
+        for row in _read_task_results(task, config)
+    ]
+
+    return pd.DataFrame(
+        sorted(
+            records,
+            key=lambda row: row["experiment_id"],
+        ),
+        columns=RESULT_COLUMNS,
+    )
+
+
+# ============================================================
+# MODEL SELECTION
+# ============================================================
+
+
+def freeze_selection(task: str, config: dict) -> dict:
+    """Freeze a supervised model choice using validation only."""
+
+    if task not in ("regression", "classification"):
+        raise ValueError(
+            "Selection freezing supports supervised tasks only."
+        )
+
+    if not config["evaluation"]["final_test_locked"]:
+        raise PermissionError(
+            "Selection requires the final test lock."
+        )
+
+    destination = _directory(task, config) / "selection.json"
+
+    if destination.exists():
+        raise PermissionError(
+            "Model selection is already frozen."
+        )
+
+    reference = (
+        "ridge"
+        if task == "regression"
+        else "logistic_regression"
+    )
+
+    ordinary = _read_task_results(task, config)
+
+    reduction = [
+        row
+        for row in _read_task_results(
+            "dimensionality_reduction",
+            config,
+        )
+        if row["model"] == reference
+    ]
+
+    pairs = _validate_development_pairs(
+        ordinary + reduction
+    )
+
+    # All ordinary models require baseline and tuned records.
+    required = {
+        (task, model, configuration, "original")
+        for model in MODEL_IDS[task]
+        for configuration in ("baseline", "tuned")
+    }
+
+    # Require all controlled reduction comparisons.
+    required.update(
+        (
+            "dimensionality_reduction",
+            reference,
+            "baseline",
+            representation,
+        )
+        for representation in REDUCTION_REPRESENTATIONS[task]
+    )
+
+    missing = required - set(pairs)
+
+    if missing:
+        raise ValueError(
+            f"Missing required development configurations: "
+            f"{sorted(missing)}."
+        )
+
+    eligible = []
+
+    for key, pair in pairs.items():
+
+        owner, model, configuration, representation = key
+
+        if owner == "dimensionality_reduction":
+
+            # Original dense rows are experimental controls.
+            if representation == "original":
+                continue
+
+            tuned_key = (
+                owner,
+                model,
+                "tuned",
+                representation,
+            )
+
+            # Reduced candidates must receive comparable tuning.
+            if tuned_key not in pairs:
+                continue
+
+        eligible.append(pair)
+
+    criterion = "mae" if task == "regression" else "f1"
+
+    direction = 1 if task == "regression" else -1
+
+    def rank(pair):
+        """Rank using validation, CV and deterministic tie-breaks."""
+
+        row = pair["validation"]
+
+        return (
+            direction * row["metrics"][criterion],
+            direction * pair["cv"]["metrics"][criterion],
+            row["configuration"] != "baseline",
+            row["model"],
+            row["representation"],
+            row["configuration"],
+        )
+
+    winner = min(
+        eligible,
+        key=rank,
+    )["validation"]
+
+    selection = {
+        "task": task,
+        "criterion": criterion,
+        "selected": {
+            "model": winner["model"],
+            "configuration": winner["configuration"],
+            "representation": winner["representation"],
+            "params": winner["parameters"],
+        },
+        "test_evaluated": False,
+    }
+
+    destination.parent.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    # Exclusive creation prevents overwriting a frozen selection.
+    try:
+
+        with destination.open("x", encoding="utf-8") as file:
+
+            json.dump(
+                selection,
+                file,
+                indent=2,
+                allow_nan=False,
+            )
+
+            file.write("\n")
+
+    except FileExistsError as exc:
+
+        raise PermissionError(
+            "Model selection is already frozen."
+        ) from exc
+
+    return selection
