@@ -6,7 +6,7 @@ import json
 import pytest
 
 from scripts import run_classification_baselines as runner
-
+from scripts import run_classification_baselines as baseline_runner
 
 MODELS = (
     "logistic_regression",
@@ -408,3 +408,37 @@ def test_metric_changes_are_rejected():
             original,
             reproduced,
         )
+def test_frozen_selection_prevents_baseline_execution(
+    tmp_path,
+    monkeypatch,
+):
+    output_dir = tmp_path / "outputs" / "classification"
+    output_dir.mkdir(parents=True)
+
+    selection_path = output_dir / "selection.json"
+    selection_content = b'{"frozen": true}'
+    selection_path.write_bytes(selection_content)
+
+    results_path = output_dir / "results.csv"
+    original_results = b"experiment_id,model\nexisting,logistic_regression\n"
+    results_path.write_bytes(original_results)
+
+    monkeypatch.setattr(
+        baseline_runner,
+        "PROJECT_ROOT",
+        tmp_path,
+    )
+
+    def unexpected_call(*args, **kwargs):
+        raise AssertionError("Execution must stop before training or logging.")
+
+    monkeypatch.setattr(baseline_runner, "train_model", unexpected_call)
+    monkeypatch.setattr(baseline_runner, "evaluate_cv", unexpected_call)
+    monkeypatch.setattr(baseline_runner, "evaluate_model", unexpected_call)
+    monkeypatch.setattr(baseline_runner, "write_results", unexpected_call)
+
+    with pytest.raises(PermissionError, match="selection is frozen"):
+        baseline_runner.main()
+
+    assert selection_path.read_bytes() == selection_content
+    assert results_path.read_bytes() == original_results

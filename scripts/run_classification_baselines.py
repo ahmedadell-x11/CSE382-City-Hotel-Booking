@@ -41,7 +41,16 @@ MODELS = (
     "decision_tree",
     "random_forest",
 )
+def check_selection_freeze(output_directory):
+    """Prevent baseline execution after classification selection is frozen."""
 
+    selection_path = output_directory / "selection.json"
+
+    if selection_path.exists():
+        raise PermissionError(
+            "Classification selection is frozen. Baseline execution "
+            "would modify protected experimental evidence."
+        )
 
 # ============================================================
 # 1. LOAD EXISTING EXPERIMENTS
@@ -206,12 +215,16 @@ def main():
     # Load existing experimental records
     # --------------------------------------------------------
 
-    output_path = (
-        PROJECT_ROOT
-        / config["paths"]["outputs"]
-        / "classification"
-        / "results.csv"
-    )
+    output_directory = (
+    PROJECT_ROOT
+    / config["paths"]["outputs"]
+    / "classification"
+)
+
+    # Protect frozen selection before loading or modifying experiments.
+    check_selection_freeze(output_directory)
+
+    output_path = output_directory / "results.csv"
 
     existing_records = load_existing_results(output_path)
 

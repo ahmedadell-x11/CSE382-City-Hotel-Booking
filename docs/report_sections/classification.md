@@ -347,6 +347,8 @@ python -m scripts.run_classification_baselines
 
 The runner preserves existing experiments, rejects duplicate identifiers, detects conflicting evidence, creates backups before writing, and avoids unnecessary result-file rewrites.
 
+Baseline execution is also protected by a frozen-selection guard. If `outputs/classification/selection.json` exists, execution stops with a `PermissionError` before training or writing experimental results.
+
 ### 10.2 Hyperparameter Tuning
 
 The tuning procedure is implemented through:
@@ -412,6 +414,7 @@ The implementation maintains the following safeguards:
 7. Conflicting experimental evidence is rejected.
 8. Model and representation identifiers are checked against the actual fitted pipeline.
 9. Hyperparameter selection uses development-stage evidence only.
+10. Baseline execution is blocked when `selection.json` exists, preventing modifications to experimental evidence after model selection has been frozen.
 
 ## 11. Automated Verification
 
@@ -434,11 +437,11 @@ Dedicated baseline runner tests are maintained in:
 
 `tests/test_classification_baselines.py`
 
-The baseline runner tests verify eight experimental integrity conditions.
+The baseline runner test suite contains nine automated tests covering experimental reproducibility, evidence preservation, conflict detection, and frozen-selection protection.
 
 The complete project test suite was executed successfully:
 
-**222 tests passed.**
+**296 tests passed and 5 tests skipped.**
 
 The verification includes both classification-specific tests and the shared project tests.
 
@@ -476,4 +479,4 @@ The tuned Random Forest achieved the strongest overall F1-score and probability-
 
 The implementation follows the shared preprocessing and evaluation architecture, preserves canonical dataset partitions, maintains experimental records, and protects the final test set.
 
-The classification experiments therefore establish a reproducible foundation for subsequent model selection, dimensionality reduction, and application integration.
+The classification experiments establish a reproducible foundation for further dimensionality-reduction analysis, final model validation, and application integration.
