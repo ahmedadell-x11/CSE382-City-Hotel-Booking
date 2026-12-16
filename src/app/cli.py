@@ -15,6 +15,11 @@ from src.clustering.evaluate import evaluate_model as evaluate_clusters
 from src.data.splits import get_task_data
 import csv
 import json
+from src.classification.train import train_model as train_classifier
+from src.classification.evaluate import evaluate_model as evaluate_classifier
+from src.classification.evaluate import evaluate_cv
+from src.tuning.experiment_logger import write_results
+
 
 # Create the command-line parser
 def build_parser():
@@ -145,17 +150,74 @@ def run_prepare(config_path):
 
     print("Dataset prepared successfully.")
 
-# Run the Ridge baseline
+# Run the requested baseline model
 def run_train(config_path, task, model):
-    if task != "regression" or model != "ridge":
-        raise ValueError("Only Ridge is connected for now.")
 
-    config = load_config_for_tasks(["regression"], path=config_path)
+    if task == "regression" and model == "ridge":
+        config = load_config_for_tasks(
+            ["regression"], path=config_path
+        )
 
-    run_baseline(config)
+        run_baseline(config)
+        print("Ridge baseline completed.")
 
-    print("Ridge baseline completed.")
+    elif task == "classification" and model == "logistic_regression":
+        config = load_config_for_tasks(
+            ["classification"], path=config_path
+        )
 
+        # Train Logistic Regression
+        pipeline = train_classifier(model, config)
+
+        # Evaluate on validation data
+        result = evaluate_classifier(
+            pipeline,
+            model,
+            config,
+            configuration="baseline",
+            split="validation"
+        )
+
+        print("Logistic Regression completed.")
+        print("Validation metrics:", result["metrics"])
+
+        # Check whether results already exist
+        results_path = (
+            PROJECT_ROOT
+            / config["paths"]["outputs"]
+            / "classification"
+            / "results.csv"
+        )
+
+        if results_path.exists():
+            print("Existing classification results preserved.")
+
+        else:
+            # Run five-fold cross-validation
+            cv = evaluate_cv(pipeline, config)
+
+            # Create the CV result record
+            cv_record = result.copy()
+            cv_record["experiment_id"] = (
+                "classification:logistic_regression:baseline:"
+                "original:cv:supervised"
+            )
+            cv_record["evaluation_split"] = "cv"
+            cv_record["metrics"] = cv["metrics"]
+            cv_record["training_time"] = cv["total_fit_seconds"]
+
+            # Save CV and validation results
+            write_results(
+                "classification",
+                [cv_record, result],
+                config
+            )
+
+            print("Classification results saved.")
+
+    else:
+        raise ValueError("Unsupported Milestone 1 model.")
+    
 # Train and evaluate K-Means
 def run_cluster(config_path, algorithm):
     config = load_config_for_tasks(["clustering"], path=config_path)
