@@ -7,6 +7,8 @@ import math
 
 import pandas as pd
 
+from sklearn.model_selection import ParameterGrid
+
 from src.tuning.experiment_logger import (
     METRIC_KEYS,
     MODEL_IDS,
@@ -15,6 +17,7 @@ from src.tuning.experiment_logger import (
     _check_split_identity,
     _normalize_json,
     _validate_result_record,
+    _validate_search_record,
 )
 
 from src.utils.config import PROJECT_ROOT
@@ -69,13 +72,19 @@ def _number(
         type(value) not in (int, float)
         or not math.isfinite(value)
     ):
-        raise ValueError(f"Invalid numeric metric: {name}.")
+        raise ValueError(
+            f"Invalid numeric metric: {name}."
+        )
 
     if minimum is not None and value < minimum:
-        raise ValueError(f"Metric below minimum: {name}.")
+        raise ValueError(
+            f"Metric below minimum: {name}."
+        )
 
     if maximum is not None and value > maximum:
-        raise ValueError(f"Metric above maximum: {name}.")
+        raise ValueError(
+            f"Metric above maximum: {name}."
+        )
 
 
 def _validate_metric_values(record):
@@ -102,6 +111,7 @@ def _validate_metric_values(record):
             )
 
     elif representation != "original":
+
         raise ValueError(
             "Reduced records belong in dimensionality_reduction."
         )
@@ -117,7 +127,11 @@ def _validate_metric_values(record):
     if task == "regression":
 
         for name in ("mae", "mse", "rmse"):
-            _number(metrics[name], name, minimum=0)
+            _number(
+                metrics[name],
+                name,
+                minimum=0,
+            )
 
         _number(
             metrics["r2"],
@@ -137,6 +151,7 @@ def _validate_metric_values(record):
             "roc_auc",
             "pr_auc",
         ):
+
             _number(
                 metrics[name],
                 name,
@@ -151,7 +166,8 @@ def _validate_metric_values(record):
             not isinstance(matrix, list)
             or len(matrix) != 2
             or any(
-                not isinstance(row, list) or len(row) != 2
+                not isinstance(row, list)
+                or len(row) != 2
                 for row in matrix
             )
             or any(
@@ -161,7 +177,10 @@ def _validate_metric_values(record):
             )
             or sum(map(sum, matrix)) == 0
         ):
-            raise ValueError("Invalid confusion matrix.")
+
+            raise ValueError(
+                "Invalid confusion matrix."
+            )
 
     # Clustering metrics.
     else:
@@ -194,7 +213,10 @@ def _validate_metric_values(record):
                 for n in sizes.values()
             )
         ):
-            raise ValueError("Invalid cluster counts or sizes.")
+
+            raise ValueError(
+                "Invalid cluster counts or sizes."
+            )
 
 
 # ============================================================
@@ -207,10 +229,21 @@ def _parse_record(row):
 
     record = dict(row)
 
-    record["parameters"] = json.loads(record["parameters"])
-    record["metrics"] = json.loads(record["metrics"])
-    record["training_time"] = float(record["training_time"])
-    record["seed"] = int(record["seed"])
+    record["parameters"] = json.loads(
+        record["parameters"]
+    )
+
+    record["metrics"] = json.loads(
+        record["metrics"]
+    )
+
+    record["training_time"] = float(
+        record["training_time"]
+    )
+
+    record["seed"] = int(
+        record["seed"]
+    )
 
     return _normalize_json(record)
 
@@ -239,6 +272,7 @@ def _validate_development_pairs(records):
     for key, pair in pairs.items():
 
         if set(pair) != {"cv", "validation"}:
+
             raise ValueError(
                 f"Missing CV/validation pair: {key}."
             )
@@ -250,42 +284,62 @@ def _validate_development_pairs(records):
             "seed",
             "sample_id",
         ):
+
             if pair["cv"][field] != pair["validation"][field]:
+
                 raise ValueError(
                     f"Inconsistent CV/validation {field}: {key}."
                 )
 
-    # Reduction baselines must vary only the representation.
+    # R2: Every reduced representation requires
+    # its original dense baseline control.
+
     for key, pair in pairs.items():
 
         task, model, configuration, representation = key
 
         if (
-            task == "dimensionality_reduction"
-            and configuration == "baseline"
-            and representation != "original"
+            task != "dimensionality_reduction"
+            or representation == "original"
         ):
+            continue
 
-            control = pairs.get(
-                (task, model, configuration, "original")
+        control_key = (
+            task,
+            model,
+            "baseline",
+            "original",
+        )
+
+        control = pairs.get(control_key)
+
+        if control is None:
+
+            raise ValueError(
+                f"Missing original control for "
+                f"{model}/{representation}."
             )
 
-            if control is not None:
+        # Baseline comparisons must vary only the representation.
 
-                for field in (
-                    "parameters",
-                    "preprocessing",
-                    "split_hash",
-                    "seed",
+        if configuration == "baseline":
+
+            for field in (
+                "parameters",
+                "preprocessing",
+                "split_hash",
+                "seed",
+            ):
+
+                if (
+                    pair["validation"][field]
+                    != control["validation"][field]
                 ):
-                    if (
-                        pair["validation"][field]
-                        != control["validation"][field]
-                    ):
-                        raise ValueError(
-                            f"Reduction baseline differs "
-                            f"from its control: {field}."
-                        )
+
+                    raise ValueError(
+                        f"Reduction baseline differs "
+                        f"from its control: {field}."
+                    )
 
     return pairs
 
@@ -302,6 +356,7 @@ def _read_task_results(task, config):
     path = directory / "results.csv"
 
     # Missing task files are permitted during development.
+
     if not path.exists():
         return []
 
@@ -309,14 +364,19 @@ def _read_task_results(task, config):
     seen_ids = set()
 
     expected_hash = None
+
     sample_hashes = {}
     sample_preprocessing = set()
 
-    with path.open(encoding="utf-8", newline="") as file:
+    with path.open(
+        encoding="utf-8",
+        newline="",
+    ) as file:
 
         reader = csv.DictReader(file)
 
         if reader.fieldnames != RESULT_COLUMNS:
+
             raise ValueError(
                 f"Unexpected results schema: {path}."
             )
@@ -325,13 +385,18 @@ def _read_task_results(task, config):
 
             if (
                 None in row
-                or any(value is None for value in row.values())
+                or any(
+                    value is None
+                    for value in row.values()
+                )
             ):
+
                 raise ValueError(
                     f"Malformed CSV row: {path}:{line}."
                 )
 
-            # Final-test metrics must not influence development.
+            # Final-test metrics must never influence development.
+
             if (
                 task != "clustering"
                 and row["evaluation_split"] == "test"
@@ -342,15 +407,25 @@ def _read_task_results(task, config):
 
                 record = _parse_record(row)
 
-                _validate_result_record(task, record)
+                _validate_result_record(
+                    task,
+                    record,
+                )
+
                 _validate_metric_values(record)
 
                 if task != "clustering":
 
                     if expected_hash is None:
-                        expected_hash = _canonical_split_hash(config)
 
-                    _check_split_identity(record, expected_hash)
+                        expected_hash = _canonical_split_hash(
+                            config
+                        )
+
+                    _check_split_identity(
+                        record,
+                        expected_hash,
+                    )
 
                 else:
 
@@ -362,11 +437,13 @@ def _read_task_results(task, config):
                     )
 
                     if previous != record["split_hash"]:
+
                         raise ValueError(
                             "Inconsistent clustering sample hash."
                         )
 
                     if sample_id == "common_sample":
+
                         sample_preprocessing.add(
                             record["preprocessing"]
                         )
@@ -374,23 +451,33 @@ def _read_task_results(task, config):
                 experiment_id = record["experiment_id"]
 
                 if experiment_id in seen_ids:
-                    raise ValueError("Duplicate experiment_id.")
+
+                    raise ValueError(
+                        "Duplicate experiment_id."
+                    )
 
                 seen_ids.add(experiment_id)
+
                 records.append(record)
 
-            except (ValueError, TypeError, KeyError) as exc:
+            except (
+                ValueError,
+                TypeError,
+                KeyError,
+            ) as exc:
 
                 raise ValueError(
                     f"{path}:{line}: {exc}"
                 ) from exc
 
     # Verify the clustering sample against its saved checksum.
+
     if "common_sample" in sample_hashes:
 
         sample_path = directory / "sample_indices.csv"
 
         if not sample_path.is_file():
+
             raise ValueError(
                 "Missing canonical clustering sample_indices.csv."
             )
@@ -400,9 +487,13 @@ def _read_task_results(task, config):
         ).hexdigest()
 
         if sample_hashes["common_sample"] != actual:
-            raise ValueError("Clustering sample checksum mismatch.")
+
+            raise ValueError(
+                "Clustering sample checksum mismatch."
+            )
 
         if len(sample_preprocessing) != 1:
+
             raise ValueError(
                 "Inconsistent common-sample preprocessing."
             )
@@ -418,7 +509,10 @@ def compare_results(config: dict) -> pd.DataFrame:
     records = [
         row
         for task in TASKS
-        for row in _read_task_results(task, config)
+        for row in _read_task_results(
+            task,
+            config,
+        )
     ]
 
     return pd.DataFrame(
@@ -431,6 +525,346 @@ def compare_results(config: dict) -> pd.DataFrame:
 
 
 # ============================================================
+# R1: TUNING EVIDENCE VERIFICATION
+# ============================================================
+
+
+def _verify_search_evidence(
+    task,
+    owner,
+    model,
+    representation,
+    pair,
+    config,
+):
+    """Verify tuning evidence for a supervised candidate."""
+
+    path = (
+        _directory(owner, config)
+        / "search_results.json"
+    )
+
+    if not path.is_file():
+
+        raise ValueError(
+            f"Missing tuning evidence for "
+            f"{model}/{representation}: {path}."
+        )
+
+    records = _normalize_json(
+        json.loads(
+            path.read_text(
+                encoding="utf-8"
+            )
+        )
+    )
+
+    if (
+        not isinstance(records, list)
+        or any(
+            not isinstance(record, dict)
+            for record in records
+        )
+    ):
+
+        raise ValueError(
+            "Search evidence must be a list of records."
+        )
+
+    matching = [
+        record
+        for record in records
+        if record.get("model") == model
+        and record.get("representation") == representation
+    ]
+
+    if len(matching) != 1:
+
+        raise ValueError(
+            f"Expected exactly one search record for "
+            f"{model}/{representation}."
+        )
+
+    evidence = matching[0]
+
+    # Reuse the shared search-record validation.
+    # This verifies candidate statistics and the optimal winner.
+
+    _validate_search_record(
+        owner,
+        evidence,
+        config,
+    )
+
+    expected_hash = _canonical_split_hash(config)
+
+    _check_split_identity(
+        evidence,
+        expected_hash,
+    )
+
+    criterion = (
+        "mae"
+        if task == "regression"
+        else "f1"
+    )
+
+    if evidence["optimization_metric"] != criterion:
+
+        raise ValueError(
+            "Incorrect tuning optimization metric."
+        )
+
+    # Both reference models use Grid Search.
+
+    if evidence["method"] != "grid":
+
+        raise ValueError(
+            "Reference models require Grid Search."
+        )
+
+    approved_space = (
+        config.get("task_settings", {})
+        .get(task, {})
+        .get("search_spaces", {})
+        .get(model)
+    )
+
+    if not approved_space:
+
+        raise ValueError(
+            f"Missing approved search space for {model}."
+        )
+
+    if evidence["search_space"] != approved_space:
+
+        raise ValueError(
+            "Tuning search space differs from approved configuration."
+        )
+
+    # Every configured grid candidate must appear exactly once.
+
+    remaining_candidates = list(
+        ParameterGrid(approved_space)
+    )
+
+    for candidate in evidence["candidates"]:
+
+        parameters = candidate["params"]
+
+        if parameters not in remaining_candidates:
+
+            raise ValueError(
+                "Unexpected or duplicate tuning candidate."
+            )
+
+        remaining_candidates.remove(
+            parameters
+        )
+
+        # Failed candidates may be retained with a valid reason.
+        # Successful candidates must contain valid metric values.
+
+        if candidate["status"] == "ok":
+
+            for score in candidate["fold_scores"]:
+
+                _number(
+                    score,
+                    criterion,
+                    minimum=0,
+                    maximum=(
+                        1
+                        if task == "classification"
+                        else None
+                    ),
+                )
+
+    if remaining_candidates:
+
+        raise ValueError(
+            "Incomplete tuning candidate grid."
+        )
+
+    # Verify that evaluation uses the search winner.
+
+    evaluated_params = pair["validation"]["parameters"]
+
+    for name, value in evidence["best_params"].items():
+
+        if (
+            name not in evaluated_params
+            or evaluated_params[name] != value
+        ):
+
+            raise ValueError(
+                f"Tuned evaluation parameter mismatch: {name}."
+            )
+
+    # The recorded CV metric must match the search winner.
+
+    evaluated_score = pair["cv"]["metrics"][criterion]
+
+    if not math.isclose(
+        evaluated_score,
+        evidence["best_cv_score"],
+        rel_tol=1e-8,
+        abs_tol=1e-10,
+    ):
+
+        raise ValueError(
+            "Tuned CV score does not match search evidence."
+        )
+
+    return evidence
+
+
+def _verify_fixed_parameters(
+    baseline_pair,
+    tuned_pair,
+    search_space,
+):
+    """Ensure parameters outside the search space remain unchanged."""
+
+    baseline_params = baseline_pair[
+        "validation"
+    ]["parameters"]
+
+    tuned_params = tuned_pair[
+        "validation"
+    ]["parameters"]
+
+    searched_parameters = set(
+        search_space
+    )
+
+    baseline_fixed = {
+        name: value
+        for name, value in baseline_params.items()
+        if name not in searched_parameters
+    }
+
+    tuned_fixed = {
+        name: value
+        for name, value in tuned_params.items()
+        if name not in searched_parameters
+    }
+
+    if baseline_fixed != tuned_fixed:
+
+        raise ValueError(
+            "Non-search parameters changed during tuning."
+        )
+
+
+def _verify_reduced_eligibility(
+    task,
+    reference,
+    pairs,
+    config,
+):
+    """Verify comparable original/reduced tuning evidence."""
+
+    verified_representations = set()
+
+    for representation in REDUCTION_REPRESENTATIONS[task]:
+
+        if representation == "original":
+            continue
+
+        tuned_key = (
+            "dimensionality_reduction",
+            reference,
+            "tuned",
+            representation,
+        )
+
+        # Untuned reduced representations remain experimental.
+
+        if tuned_key not in pairs:
+            continue
+
+        original_key = (
+            task,
+            reference,
+            "tuned",
+            "original",
+        )
+
+        original_baseline_key = (
+            task,
+            reference,
+            "baseline",
+            "original",
+        )
+
+        reduced_baseline_key = (
+            "dimensionality_reduction",
+            reference,
+            "baseline",
+            representation,
+        )
+
+        # Verify the original reference-model search.
+
+        original_search = _verify_search_evidence(
+            task,
+            task,
+            reference,
+            "original",
+            pairs[original_key],
+            config,
+        )
+
+        # Verify the reduced reference-model search.
+
+        reduced_search = _verify_search_evidence(
+            task,
+            "dimensionality_reduction",
+            reference,
+            representation,
+            pairs[tuned_key],
+            config,
+        )
+
+        # The searches must follow the same policy.
+
+        for field in (
+            "method",
+            "search_space",
+            "optimization_metric",
+            "split_hash",
+        ):
+
+            if original_search[field] != reduced_search[field]:
+
+                raise ValueError(
+                    f"Non-comparable tuning evidence: {field}."
+                )
+
+        # Non-search parameters must remain unchanged
+        # in both original and reduced configurations.
+
+        _verify_fixed_parameters(
+            pairs[original_baseline_key],
+            pairs[original_key],
+            original_search["search_space"],
+        )
+
+        _verify_fixed_parameters(
+            pairs[reduced_baseline_key],
+            pairs[tuned_key],
+            reduced_search["search_space"],
+        )
+
+        verified_representations.add(
+            representation
+        )
+
+    return verified_representations
+
+
+# ============================================================
 # MODEL SELECTION
 # ============================================================
 
@@ -438,19 +872,28 @@ def compare_results(config: dict) -> pd.DataFrame:
 def freeze_selection(task: str, config: dict) -> dict:
     """Freeze a supervised model choice using validation only."""
 
-    if task not in ("regression", "classification"):
+    if task not in (
+        "regression",
+        "classification",
+    ):
+
         raise ValueError(
             "Selection freezing supports supervised tasks only."
         )
 
     if not config["evaluation"]["final_test_locked"]:
+
         raise PermissionError(
             "Selection requires the final test lock."
         )
 
-    destination = _directory(task, config) / "selection.json"
+    destination = (
+        _directory(task, config)
+        / "selection.json"
+    )
 
     if destination.exists():
+
         raise PermissionError(
             "Model selection is already frozen."
         )
@@ -461,7 +904,10 @@ def freeze_selection(task: str, config: dict) -> dict:
         else "logistic_regression"
     )
 
-    ordinary = _read_task_results(task, config)
+    ordinary = _read_task_results(
+        task,
+        config,
+    )
 
     reduction = [
         row
@@ -477,13 +923,23 @@ def freeze_selection(task: str, config: dict) -> dict:
     )
 
     # All ordinary models require baseline and tuned records.
+
     required = {
-        (task, model, configuration, "original")
+        (
+            task,
+            model,
+            configuration,
+            "original",
+        )
         for model in MODEL_IDS[task]
-        for configuration in ("baseline", "tuned")
+        for configuration in (
+            "baseline",
+            "tuned",
+        )
     }
 
     # Require all controlled reduction comparisons.
+
     required.update(
         (
             "dimensionality_reduction",
@@ -497,10 +953,21 @@ def freeze_selection(task: str, config: dict) -> dict:
     missing = required - set(pairs)
 
     if missing:
+
         raise ValueError(
             f"Missing required development configurations: "
             f"{sorted(missing)}."
         )
+
+    # R1: A tuned CSV record alone is not enough.
+    # Validate actual comparable tuning evidence first.
+
+    verified_representations = _verify_reduced_eligibility(
+        task,
+        reference,
+        pairs,
+        config,
+    )
 
     eligible = []
 
@@ -510,26 +977,29 @@ def freeze_selection(task: str, config: dict) -> dict:
 
         if owner == "dimensionality_reduction":
 
-            # Original dense rows are experimental controls.
+            # Dense original results are experimental controls.
+
             if representation == "original":
                 continue
 
-            tuned_key = (
-                owner,
-                model,
-                "tuned",
-                representation,
-            )
+            # Reduced candidates require verified tuning evidence.
 
-            # Reduced candidates must receive comparable tuning.
-            if tuned_key not in pairs:
+            if representation not in verified_representations:
                 continue
 
         eligible.append(pair)
 
-    criterion = "mae" if task == "regression" else "f1"
+    criterion = (
+        "mae"
+        if task == "regression"
+        else "f1"
+    )
 
-    direction = 1 if task == "regression" else -1
+    direction = (
+        1
+        if task == "regression"
+        else -1
+    )
 
     def rank(pair):
         """Rank using validation, CV and deterministic tie-breaks."""
@@ -568,9 +1038,13 @@ def freeze_selection(task: str, config: dict) -> dict:
     )
 
     # Exclusive creation prevents overwriting a frozen selection.
+
     try:
 
-        with destination.open("x", encoding="utf-8") as file:
+        with destination.open(
+            "x",
+            encoding="utf-8",
+        ) as file:
 
             json.dump(
                 selection,

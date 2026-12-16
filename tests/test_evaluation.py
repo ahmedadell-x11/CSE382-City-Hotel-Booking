@@ -20,6 +20,7 @@ from src.tuning.experiment_logger import (
     MODEL_IDS,
     RESULT_COLUMNS,
     write_results,
+    write_search_results,
 )
 
 
@@ -54,6 +55,16 @@ def config(tmp_path):
         },
         "evaluation": {
             "final_test_locked": True,
+            "cv_folds": 5,
+        },
+        "task_settings": {
+            "regression": {
+                "search_spaces": {
+                    "ridge": {
+                        "alpha": [0.1, 1.0],
+                    },
+                },
+            },
         },
     }
 
@@ -159,9 +170,10 @@ def pair(
 
 def directory(config, task):
 
-    return Path(
-        config["paths"]["outputs"]
-    ) / task
+    return (
+        Path(config["paths"]["outputs"])
+        / task
+    )
 
 
 def complete_regression(
@@ -178,7 +190,10 @@ def complete_regression(
 
     for model in sorted(MODEL_IDS["regression"]):
 
-        for configuration in ("baseline", "tuned"):
+        for configuration in (
+            "baseline",
+            "tuned",
+        ):
 
             cv, val = scores.get(
                 (model, configuration),
@@ -192,6 +207,12 @@ def complete_regression(
                     configuration,
                     cv=cv,
                     validation=val,
+                    params=(
+                        {"alpha": 1.0}
+                        if model == "ridge"
+                        and configuration == "tuned"
+                        else None
+                    ),
                 )
             )
 
@@ -237,7 +258,9 @@ def complete_regression(
             "pca",
             cv=1,
             validation=1,
-            params={"alpha": 0.1},
+            params={
+                "alpha": 0.1,
+            },
         )
 
     write_results(
@@ -245,6 +268,137 @@ def complete_regression(
         reduced,
         config,
     )
+
+
+# ============================================================
+# SYNTHETIC TUNING EVIDENCE
+# ============================================================
+
+
+def write_ridge_search_evidence(
+    config,
+    fault=None,
+):
+    """Generate schema-compliant synthetic tuning evidence."""
+
+    search_space = {
+        "alpha": [0.1, 1.0],
+    }
+
+    def candidate(alpha, score):
+
+        return {
+            "params": {
+                "alpha": alpha,
+            },
+            "mean_score": score,
+            "std_score": 0.0,
+            "fold_scores": [score] * 5,
+            "fit_seconds": 0.1,
+            "status": "ok",
+            "reason": None,
+        }
+
+    original = {
+        "task": "regression",
+        "model": "ridge",
+        "representation": "original",
+        "method": "grid",
+        "search_space": search_space.copy(),
+        "optimization_metric": "mae",
+        "best_params": {
+            "alpha": 1.0,
+        },
+        "best_cv_score": 10.0,
+        "fit_seconds": 0.2,
+        "split_hash": HASH,
+        "candidates": [
+            candidate(0.1, 11.0),
+            candidate(1.0, 10.0),
+        ],
+    }
+
+    reduced = {
+        "task": "dimensionality_reduction",
+        "model": "ridge",
+        "representation": "pca",
+        "method": "grid",
+        "search_space": search_space.copy(),
+        "optimization_metric": "mae",
+        "best_params": {
+            "alpha": 0.1,
+        },
+        "best_cv_score": 1.0,
+        "fit_seconds": 0.2,
+        "split_hash": HASH,
+        "candidates": [
+            candidate(0.1, 1.0),
+            candidate(1.0, 3.0),
+        ],
+    }
+
+    # Incorrect search space.
+
+    if fault == "search_space":
+
+        reduced["search_space"] = {
+            "alpha": [0.1, 10.0],
+        }
+
+        reduced["candidates"] = [
+            candidate(0.1, 1.0),
+            candidate(10.0, 3.0),
+        ]
+
+    # Missing grid candidate.
+
+    elif fault == "incomplete_grid":
+
+        reduced["candidates"] = [
+            candidate(0.1, 1.0),
+        ]
+
+    # Search winner differs from evaluated parameters.
+
+    elif fault == "parameters":
+
+        reduced["best_params"] = {
+            "alpha": 1.0,
+        }
+
+        reduced["candidates"] = [
+            candidate(0.1, 3.0),
+            candidate(1.0, 1.0),
+        ]
+
+    # Search winner score differs from evaluated CV score.
+
+    elif fault == "score":
+
+        reduced["best_cv_score"] = 0.5
+
+        reduced["candidates"] = [
+            candidate(0.1, 0.5),
+            candidate(1.0, 3.0),
+        ]
+
+    # Use the actual shared experiment logger.
+
+    if fault != "missing_original":
+
+        write_search_results(
+            "regression",
+            [original],
+            config,
+        )
+
+    if fault != "missing_reduced":
+
+        write_search_results(
+            "dimensionality_reduction",
+            [reduced],
+            config,
+        )
 
 
 # ============================================================
@@ -302,7 +456,12 @@ def test_missing_cv_pair_rejected(config):
 
     write_results(
         "regression",
-        [record("regression", "ridge")],
+        [
+            record(
+                "regression",
+                "ridge",
+            ),
+        ],
         config,
     )
 
@@ -316,11 +475,20 @@ def test_missing_cv_pair_rejected(config):
 
 @pytest.mark.parametrize(
     "field",
-    ["parameters", "preprocessing"],
+    [
+        "parameters",
+        "preprocessing",
+    ],
 )
-def test_inconsistent_pairs_rejected(config, field):
+def test_inconsistent_pairs_rejected(
+    config,
+    field,
+):
 
-    rows = pair("regression", "ridge")
+    rows = pair(
+        "regression",
+        "ridge",
+    )
 
     rows[1][field] = (
         {"alpha": 10}
@@ -356,7 +524,10 @@ def test_invalid_metric_rejected(
     value,
 ):
 
-    rows = pair("regression", "ridge")
+    rows = pair(
+        "regression",
+        "ridge",
+    )
 
     rows[0]["metrics"][metric] = value
 
@@ -376,7 +547,10 @@ def test_invalid_metric_rejected(
 
 def test_negative_and_undefined_r2_preserved(config):
 
-    rows = pair("regression", "ridge")
+    rows = pair(
+        "regression",
+        "ridge",
+    )
 
     rows[0]["metrics"]["r2"] = -2.0
 
@@ -403,7 +577,10 @@ def test_duplicate_record_rejected(config):
 
     write_results(
         "regression",
-        pair("regression", "ridge"),
+        pair(
+            "regression",
+            "ridge",
+        ),
         config,
     )
 
@@ -421,7 +598,9 @@ def test_duplicate_record_rejected(config):
         encoding="utf-8",
     ) as file:
 
-        file.write(lines[1] + "\n")
+        file.write(
+            lines[1] + "\n"
+        )
 
     with pytest.raises(
         ValueError,
@@ -435,7 +614,10 @@ def test_split_hash_mismatch_rejected(config):
 
     write_results(
         "regression",
-        pair("regression", "ridge"),
+        pair(
+            "regression",
+            "ridge",
+        ),
         config,
     )
 
@@ -447,7 +629,10 @@ def test_split_hash_mismatch_rejected(config):
     path.write_text(
         path.read_text(
             encoding="utf-8"
-        ).replace(HASH, "b" * 64),
+        ).replace(
+            HASH,
+            "b" * 64,
+        ),
         encoding="utf-8",
     )
 
@@ -488,7 +673,9 @@ def test_common_clustering_sample_checksum(config):
         "clustering",
     )
 
-    path.mkdir(parents=True)
+    path.mkdir(
+        parents=True
+    )
 
     sample = path / "sample_indices.csv"
 
@@ -534,7 +721,9 @@ def test_common_clustering_sample_checksum(config):
         config,
     )
 
-    assert len(compare_results(config)) == 1
+    assert len(
+        compare_results(config)
+    ) == 1
 
     sample.write_text(
         "changed\n",
@@ -556,14 +745,18 @@ def test_reduction_baseline_requires_matched_control_parameters(
     rows = pair(
         "dimensionality_reduction",
         "ridge",
-        params={"alpha": 1},
+        params={
+            "alpha": 1,
+        },
     )
 
     rows += pair(
         "dimensionality_reduction",
         "ridge",
         representation="pca",
-        params={"alpha": 10},
+        params={
+            "alpha": 10,
+        },
     )
 
     write_results(
@@ -575,6 +768,48 @@ def test_reduction_baseline_requires_matched_control_parameters(
     with pytest.raises(
         ValueError,
         match="differs from its control",
+    ):
+
+        compare_results(config)
+
+
+# ============================================================
+# R2 AND R3: MISSING ORIGINAL CONTROL TESTS
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "model,representation,score",
+    [
+        ("ridge", "pca", 10.0),
+        ("logistic_regression", "pca", 0.5),
+        ("logistic_regression", "lda", 0.5),
+    ],
+)
+def test_reduced_comparison_requires_original_control(
+    config,
+    model,
+    representation,
+    score,
+):
+
+    rows = pair(
+        "dimensionality_reduction",
+        model,
+        representation=representation,
+        cv=score,
+        validation=score,
+    )
+
+    write_results(
+        "dimensionality_reduction",
+        rows,
+        config,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Missing original control",
     ):
 
         compare_results(config)
@@ -616,7 +851,9 @@ def test_freeze_uses_validation_not_cv_or_test(config):
         / "selection.json"
     )
 
-    assert json.loads(path.read_text()) == selected
+    assert json.loads(
+        path.read_text()
+    ) == selected
 
 
 def test_freeze_uses_cv_as_first_tie_break(config):
@@ -655,7 +892,10 @@ def test_freeze_requires_all_configurations(config):
 
     write_results(
         "regression",
-        pair("regression", "ridge"),
+        pair(
+            "regression",
+            "ridge",
+        ),
         config,
     )
 
@@ -720,11 +960,14 @@ def test_freeze_requires_locked_test(config):
 
 
 def test_tuned_reduced_candidate_can_win(config):
+    """A reduced candidate can win with valid tuning evidence."""
 
     complete_regression(
         config,
         reduced_tuned=True,
     )
+
+    write_ridge_search_evidence(config)
 
     selected = freeze_selection(
         "regression",
@@ -747,12 +990,20 @@ def test_classification_freeze_maximizes_f1(config):
 
     for model in sorted(MODEL_IDS["classification"]):
 
-        for configuration in ("baseline", "tuned"):
+        for configuration in (
+            "baseline",
+            "tuned",
+        ):
 
             val = (
                 0.8
-                if (model, configuration)
-                == ("random_forest", "tuned")
+                if (
+                    model,
+                    configuration,
+                ) == (
+                    "random_forest",
+                    "tuned",
+                )
                 else 0.5
             )
 
@@ -772,7 +1023,11 @@ def test_classification_freeze_maximizes_f1(config):
 
     reduced = [
         row
-        for representation in ("original", "pca", "lda")
+        for representation in (
+            "original",
+            "pca",
+            "lda",
+        )
         for row in pair(
             "dimensionality_reduction",
             "logistic_regression",
@@ -801,15 +1056,91 @@ def test_classification_freeze_maximizes_f1(config):
 
 
 # ============================================================
+# R1 AND R3: INVALID TUNING EVIDENCE TESTS
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "fault,expected_error",
+    [
+        (
+            "missing_original",
+            "Missing tuning evidence",
+        ),
+        (
+            "missing_reduced",
+            "Missing tuning evidence",
+        ),
+        (
+            "search_space",
+            "search space differs",
+        ),
+        (
+            "incomplete_grid",
+            "Incomplete tuning candidate grid",
+        ),
+        (
+            "parameters",
+            "parameter mismatch",
+        ),
+        (
+            "score",
+            "CV score does not match",
+        ),
+    ],
+)
+def test_freeze_rejects_invalid_reduced_tuning_evidence(
+    config,
+    fault,
+    expected_error,
+):
+
+    complete_regression(
+        config,
+        reduced_tuned=True,
+    )
+
+    write_ridge_search_evidence(
+        config,
+        fault=fault,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match=expected_error,
+    ):
+
+        freeze_selection(
+            "regression",
+            config,
+        )
+
+    selection_path = (
+        directory(config, "regression")
+        / "selection.json"
+    )
+
+    # Invalid evidence must never freeze model selection.
+
+    assert not selection_path.exists()
+
+
+# ============================================================
 # VISUALIZATION TESTS
 # ============================================================
 
 
-def test_plot_writes_png(config, tmp_path):
+def test_plot_writes_png(
+    config,
+    tmp_path,
+):
 
     write_results(
         "regression",
-        pair("regression", "ridge"),
+        pair(
+            "regression",
+            "ridge",
+        ),
         config,
     )
 
@@ -836,7 +1167,10 @@ def test_plot_writes_png(config, tmp_path):
     )
 
 
-def test_empty_plot_rejected(config, tmp_path):
+def test_empty_plot_rejected(
+    config,
+    tmp_path,
+):
 
     with pytest.raises(
         ValueError,
