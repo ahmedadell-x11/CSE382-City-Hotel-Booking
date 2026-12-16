@@ -1,2 +1,6 @@
 # Preserve reproducible split file checksums
 data/splits/*.csv text eol=lf
+# Deterministic regression tuning summaries
+outputs/regression/tuning_search_summary.csv text eol=lf
+outputs/regression/tuning_candidate_summary.csv text eol=lf
+outputs/regression/tuning_runtime_summary.csv text eol=lf
