@@ -1,0 +1,32 @@
+source_column,role,available_at_prediction_point,decision,leakage_risk,justification
+IsCanceled,target,not_applicable,target,Target leakage if used as predictor,Binary final cancellation outcome; use only as response and for stratified splitting.
+LeadTime,feature,assumed_initial,include,Potential retrospective recomputation,Planned lead time is assumed known when booking is created; later modifications are not verified.
+ArrivalDateYear,feature,assumed_initial,include,Possible later modification of arrival date,Planned arrival year at booking creation; retrospective value is only a proxy.
+ArrivalDateMonth,feature,assumed_initial,include,Possible later modification of arrival date,Planned arrival month at booking creation; categorical encoding avoids artificial ordering.
+ArrivalDateWeekNumber,feature,assumed_initial,include,Possible later modification of arrival date,Planned arrival week at booking creation; retrospective proxy may reflect amendments.
+ArrivalDateDayOfMonth,feature,assumed_initial,include,Possible later modification of arrival date,Planned arrival day at booking creation; verify initial-date assumption.
+StaysInWeekendNights,feature,assumed_initial,include,Possible future amendments to planned stay,Planned weekend nights are assumed known at reservation entry; final values may differ.
+StaysInWeekNights,feature,assumed_initial,include,Possible future amendments to planned stay,Planned weekday nights are assumed known at reservation entry; final values may differ.
+Adults,feature,assumed_initial,include,Potential post-booking party-size changes,Initial adult count is assumed available when the reservation is created.
+Children,feature,assumed_initial,include,Potential post-booking party-size changes,Initial child count is assumed available; missing values are imputed within training folds.
+Babies,feature,assumed_initial,include,Potential post-booking party-size changes,Initial infant count is assumed available at booking entry.
+Meal,feature,assumed_initial,include,Possible post-booking package changes,Reserved meal plan is an assumed booking-time categorical attribute.
+Country,feature,assumed_initial,include,Potential uncertainty in initial guest profile,Guest country is assumed recorded at entry; it is a categorical predictor.
+MarketSegment,feature,assumed_initial,include,Potential retrospective channel reclassification,Market segment is assumed known at booking creation.
+DistributionChannel,feature,assumed_initial,include,Potential retrospective channel reclassification,Distribution channel is assumed known at booking creation.
+IsRepeatedGuest,feature,assumed_initial,include,History must exclude current booking outcome,Prior-guest flag is assumed available at entry; treat as categorical.
+PreviousCancellations,feature,assumed_initial,include,Historical count could accidentally include current cancellation,Count must summarize previous bookings only and exclude current outcome.
+PreviousBookingsNotCanceled,feature,assumed_initial,include,Historical count could accidentally include current outcome,Count must summarize prior noncancelled bookings only.
+ReservedRoomType,feature,assumed_initial,include,Reserved category may later be changed,Use original reserved room category proxy rather than assigned room type.
+AssignedRoomType,excluded,not_available,exclude,Later assignment may reveal booking progression or outcome,Eventual assigned room is not reliably known when booking is created.
+BookingChanges,excluded,not_available,exclude,Accumulated amendments reveal events after booking,Total changes are calculated during the booking lifecycle.
+DepositType,excluded,uncertain,exclude,Retrospective deposit status may encode later events,Initial deposit contract value is not verified; conservatively exclude.
+Agent,excluded,uncertain,exclude,Identifier memorization and uncertain booking-time availability,High-cardinality agency ID adds memorization and sparsity risk; not approved.
+Company,excluded,uncertain,exclude,Identifier memorization and missingness,High-cardinality company ID has missingness and memorization risk; not approved.
+DaysInWaitingList,excluded,not_available,exclude,Realized waiting duration is future information,Waiting-list duration accumulates after booking creation.
+CustomerType,excluded,uncertain,exclude,May represent later reservation relationships,Initial customer-type status cannot be established from retrospective records.
+ADR,excluded,uncertain,exclude,Realized price could encode later adjustments or outcomes,ADR is the regression target and is not approved for booking-time cancellation prediction.
+RequiredCarParkingSpaces,excluded,uncertain,exclude,Request count could be updated after booking,Booking-entry parking-request value is unverified; conservatively exclude.
+TotalOfSpecialRequests,excluded,uncertain,exclude,Accumulated requests reflect later interactions,Final request total may include post-booking updates.
+ReservationStatus,excluded,not_available,exclude,Direct target leakage from final status,Reservation status reveals the final booking outcome and must never be a predictor.
+ReservationStatusDate,excluded,not_available,exclude,Future status timing leaks outcome progression,Date when final status was set is only known after booking creation.
