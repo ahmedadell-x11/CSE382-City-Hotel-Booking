@@ -154,7 +154,6 @@ def run_prepare(config_path):
 
 # Run the requested baseline model
 def run_train(config_path, task, model):
-
     if task == "regression" and model == "ridge":
         config = load_config_for_tasks(
             ["regression"], path=config_path
@@ -163,74 +162,18 @@ def run_train(config_path, task, model):
         run_baseline(config)
         print("Ridge baseline completed.")
 
-    elif task == "classification" and model == "logistic_regression":
+    elif task == "classification":
         config = load_config_for_tasks(
             ["classification"], path=config_path
         )
-        # Protect the selected model's results
-        selection_path = (
-            PROJECT_ROOT
-            / config["paths"]["outputs"]
-            / "classification"
-            / "selection.json"
-        )
 
-        if selection_path.exists():
-            raise PermissionError(
-                "Classification selection is frozen."
-            )
-        # Train Logistic Regression
-        pipeline = train_classifier(model, config)
+        from scripts.run_classification_baselines import main as run_classification_baselines
 
-        # Evaluate on validation data
-        result = evaluate_classifier(
-            pipeline,
-            model,
-            config,
-            configuration="baseline",
-            split="validation"
-        )
-
-        print("Logistic Regression completed.")
-        print("Validation metrics:", result["metrics"])
-
-        # Check whether results already exist
-        results_path = (
-            PROJECT_ROOT
-            / config["paths"]["outputs"]
-            / "classification"
-            / "results.csv"
-        )
-
-        if results_path.exists():
-            print("Existing classification results preserved.")
-
-        else:
-            # Run five-fold cross-validation
-            cv = evaluate_cv(pipeline, config)
-
-            # Create the CV result record
-            cv_record = result.copy()
-            cv_record["experiment_id"] = (
-                "classification:logistic_regression:baseline:"
-                "original:cv:supervised"
-            )
-            cv_record["evaluation_split"] = "cv"
-            cv_record["metrics"] = cv["metrics"]
-            cv_record["training_time"] = cv["total_fit_seconds"]
-
-            # Save CV and validation results
-            write_results(
-                "classification",
-                [cv_record, result],
-                config
-            )
-
-            print("Classification results saved.")
+        run_classification_baselines(config=config, model=model)
 
     else:
-        raise ValueError("Unsupported Milestone 1 model.")
-    
+        raise ValueError("Unsupported task or model.")
+        
 # Read previously saved clustering results
 def load_cluster_results(path):
     if not path.exists():

@@ -1,12 +1,16 @@
-from src.app.cli import build_parser
 from pathlib import Path
-from src.app.input_validation import validate_booking, EXPECTED_FEATURES
-import json
-import src.app.cli as cli
-import pytest
-import pandas as pd
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock
+import json
+import sys
+
+import pandas as pd
+import pytest
+
+import src.app.cli as cli
+from src.app.cli import build_parser
+from src.app.input_validation import validate_booking, EXPECTED_FEATURES
+
 
 # Check that the CLI recognizes prepare
 def test_prepare_command():
@@ -23,8 +27,6 @@ def test_analyze_command():
 
     assert args.command == "analyze"
 
-    import json
-
 
 # Check that the example booking is valid
 def test_example_booking():
@@ -37,7 +39,8 @@ def test_example_booking():
 
     assert frame.shape == (1, 18)
 
-    # Check that the CLI recognizes Ridge training
+
+# Check that the CLI recognizes Ridge training
 def test_train_command():
     parser = build_parser()
     args = parser.parse_args([
@@ -70,35 +73,47 @@ def test_compare_command():
     assert args.command == "compare"
     assert args.task == "all"
 
-# Check that classification saves results on a fresh run
-def test_classification_saves_results(tmp_path, monkeypatch):
-    saved = []
 
-    monkeypatch.setattr(cli, "PROJECT_ROOT", tmp_path)
-    monkeypatch.setattr(cli, "load_config_for_tasks",
-                        lambda *a, **k: {"paths": {"outputs": "outputs"}})
-    monkeypatch.setattr(cli, "train_classifier", lambda *a: None)
-    monkeypatch.setattr(cli, "evaluate_classifier",
-                        lambda *a, **k: {"metrics": {}})
-    monkeypatch.setattr(cli, "evaluate_cv",
-                        lambda *a: {"metrics": {}, "total_fit_seconds": 1.0})
-    monkeypatch.setattr(cli, "write_results",
-                        lambda *a: saved.append(a))
+# Check that classification calls the shared baseline runner
+def test_classification_calls_runner(monkeypatch):
+    from scripts import run_classification_baselines as runner
 
-    cli.run_train("config.yaml", "classification", "logistic_regression")
+    calls = []
+    config = {"example": True}
 
-    assert len(saved) == 1
-    assert saved[0][0] == "classification"
-    assert len(saved[0][1]) == 2
+    monkeypatch.setattr(
+        cli, "load_config_for_tasks",
+        lambda *a, **k: config
+    )
 
+    monkeypatch.setattr(
+        runner, "main",
+        lambda **kwargs: calls.append(kwargs)
+    )
+
+    cli.run_train(
+        "config.yaml",
+        "classification",
+        "logistic_regression"
+    )
+
+    assert calls[0]["config"] == config
+    assert calls[0]["model"] == "logistic_regression"
+
+
+# Check that clustering saves results and preserves other models
 def test_cluster_saves_results(tmp_path, monkeypatch):
-
     folder = tmp_path / "outputs" / "clustering"
     folder.mkdir(parents=True)
-    (folder / "sample_indices.csv").write_text("row_id\n10\n11\n")
+
+    (folder / "sample_indices.csv").write_text(
+        "row_id\n10\n11\n"
+    )
 
     old_record = {
-        "experiment_id": "clustering:gmm:baseline:original:cluster_sample:common_sample",
+        "experiment_id": (
+            "clustering:gmm:baseline:original:cluster_sample:common_sample"
+        ),
         "model": "gmm",
         "parameters": "{}",
         "metrics": "{}",
@@ -131,24 +146,37 @@ def test_cluster_saves_results(tmp_path, monkeypatch):
     saved = []
 
     monkeypatch.setattr(cli, "PROJECT_ROOT", tmp_path)
-    monkeypatch.setattr(cli, "load_config_for_tasks", lambda *a, **k: config)
-    monkeypatch.setattr(cli, "train_cluster_model", lambda *a: result)
-    monkeypatch.setattr(cli, "get_task_data", lambda *a: (data, None))
-    monkeypatch.setattr(cli, "evaluate_clusters", lambda *a, **k: {
-        "silhouette": 0.5,
-        "davies_bouldin": 1.0,
-    })
-    monkeypatch.setattr(cli, "write_results", lambda *a: saved.append(a))
+    monkeypatch.setattr(
+        cli, "load_config_for_tasks", lambda *a, **k: config
+    )
+    monkeypatch.setattr(
+        cli, "train_cluster_model", lambda *a: result
+    )
+    monkeypatch.setattr(
+        cli, "get_task_data", lambda *a: (data, None)
+    )
+    monkeypatch.setattr(
+        cli, "evaluate_clusters", lambda *a, **k: {
+            "silhouette": 0.5,
+            "davies_bouldin": 1.0,
+        }
+    )
+    monkeypatch.setattr(
+        cli, "write_results", lambda *a: saved.append(a)
+    )
 
     cli.run_cluster("config.yaml", "kmeans")
 
     assert len(saved) == 1
     assert saved[0][0] == "clustering"
+
     models = [record["model"] for record in saved[0][1]]
 
     assert models == ["gmm", "kmeans"]
     assert (folder / "cluster_assignments.csv").exists()
 
+
+# Check that unsupported clustering options are rejected
 def test_cluster_rejects_all():
     parser = build_parser()
 
@@ -157,10 +185,9 @@ def test_cluster_rejects_all():
 
     assert error.value.code == 2
 
-def test_compare_uses_shared_results(monkeypatch, capsys):
-    import sys
-    from types import ModuleType
 
+# Check that compare uses the shared comparison function
+def test_compare_uses_shared_results(monkeypatch, capsys):
     comparison = ModuleType("src.evaluation.comparison")
 
     comparison.compare_results = lambda config: pd.DataFrame([
@@ -185,27 +212,53 @@ def test_compare_uses_shared_results(monkeypatch, capsys):
     monkeypatch.setitem(
         sys.modules, "src.evaluation.comparison", comparison
     )
-    monkeypatch.setattr(cli, "load_config_for_tasks", lambda *a, **k: {})
+    monkeypatch.setattr(
+        cli, "load_config_for_tasks", lambda *a, **k: {}
+    )
 
     cli.run_compare("config.yaml", "regression")
 
     output = capsys.readouterr().out
+
     assert "ridge" in output
     assert "logistic_regression" not in output
 
+
+# Check that frozen classification results are protected
 def test_frozen_classification_is_protected(tmp_path, monkeypatch):
+    from scripts import run_classification_baselines as runner
+
     folder = tmp_path / "outputs" / "classification"
     folder.mkdir(parents=True)
 
     (folder / "selection.json").write_text("{}")
 
-    monkeypatch.setattr(cli, "PROJECT_ROOT", tmp_path)
+    config = {
+        "paths": {"outputs": "outputs"},
+        "evaluation": {
+            "final_test_locked": True,
+            "cv_folds": 5,
+        },
+        "project": {"random_state": 42},
+        "task_settings": {
+            "classification": {
+                "decision_threshold": 0.5,
+                "models": {
+                    "logistic_regression": {},
+                    "decision_tree": {},
+                    "random_forest": {},
+                },
+            },
+        },
+    }
+
+    monkeypatch.setattr(runner, "PROJECT_ROOT", tmp_path)
     monkeypatch.setattr(
         cli, "load_config_for_tasks",
-        lambda *a, **k: {"paths": {"outputs": "outputs"}}
+        lambda *a, **k: config
     )
 
-    with pytest.raises(PermissionError):
+    with pytest.raises(PermissionError, match="frozen"):
         cli.run_train(
             "config.yaml",
             "classification",
