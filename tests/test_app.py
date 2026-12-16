@@ -2,6 +2,7 @@ from src.app.cli import build_parser
 from pathlib import Path
 from src.app.input_validation import validate_booking, EXPECTED_FEATURES
 import json
+import src.app.cli as cli
 
 # Check that the CLI recognizes prepare
 def test_prepare_command():
@@ -64,3 +65,24 @@ def test_compare_command():
 
     assert args.command == "compare"
     assert args.task == "all"
+
+# Check that classification saves results on a fresh run
+def test_classification_saves_results(tmp_path, monkeypatch):
+    saved = []
+
+    monkeypatch.setattr(cli, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(cli, "load_config_for_tasks",
+                        lambda *a, **k: {"paths": {"outputs": "outputs"}})
+    monkeypatch.setattr(cli, "train_classifier", lambda *a: None)
+    monkeypatch.setattr(cli, "evaluate_classifier",
+                        lambda *a, **k: {"metrics": {}})
+    monkeypatch.setattr(cli, "evaluate_cv",
+                        lambda *a: {"metrics": {}, "total_fit_seconds": 1.0})
+    monkeypatch.setattr(cli, "write_results",
+                        lambda *a: saved.append(a))
+
+    cli.run_train("config.yaml", "classification", "logistic_regression")
+
+    assert len(saved) == 1
+    assert saved[0][0] == "classification"
+    assert len(saved[0][1]) == 2
