@@ -1,0 +1,206 @@
+CSE382 - CITY HOTEL BOOKING DEMAND
+REGRESSION REQUIREMENTS TRACKER AND DEVELOPMENT LOG
+Owner: Ahmed Mokhtar Zahed | Branch: mokhtar/regression
+Snapshot: 2026-12-16, Cairo | Version 1.1
+Repository: https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking
+Recommended repository path: docs/regression_development_log.txt
+
+PURPOSE AND STATUS RULES
+=======================
+Track official requirements separately from our 22-task regression work plan.
+DONE = locally verified evidence exists; does not imply final team acceptance.
+PARTIAL = some evidence exists, but a deliverable or integration remains.
+PENDING = not yet verified complete. SHARED = needs coordination with owner.
+Do not treat the task-count percentage as a grade or official completion percentage.
+Scope: individual regression responsibilities and shared dependencies; not a certification of other components.
+Sources: CSE382_Project_Description_Milestones(1).pdf, sections 6, 7, 9, 11-13, 15-19, 21; existing docs/report_sections/regression.md; user terminal logs and saved experimental evidence discussed in this project. Internal plan and selection contracts are team conventions, not additional official grading requirements. Some historical details below are reconstructed from earlier project conversation records, not fresh repository inspection.
+
+1. CURRENT CHECKPOINT
+=====================
+M1 regression implementation and report completed and integrated in earlier history.
+M2 internal tasks completed: 9/22 (40.9%). M2.10 analysis complete, implementation pending.
+Latest verified published personal HEAD: 43e2ffca2fc461fa6084ea4361eb1b63f8adb0ef.
+Latest observed origin/develop: 9c4a50c74b834df3bb59866616292e21413ad4a4.
+Personal divergence: 0/0; develop divergence: 10/0 after verified merge. Foundation personal branch advanced to 76a1d3d; no new develop commits observed.
+M2.S02: COMPLETE; incoming scope, backup, merge, post-merge evidence, tests, push and fetch verified.
+17/17 regression output files passed checkpoint verification. Final test locked; selection.json absent at last check. No official test results yet.
+Next: place and commit this updated tracker (M2.DOC01), then implement M2.10 Phase C.
+
+2. OFFICIAL REQUIREMENTS TRACEABILITY
+====================================
+ID | Source | Requirement | Status | Evidence / remaining action
+R01 | 6,21 | H2 City Hotel only, data preparation | DONE (regression) | raw H2 checksum; canonical cleaned data; no H1 merge.
+R02 | 6,18 | EDA, missingness, distributions, outliers | DONE (regression foundation/diagnostics); SHARED final EDA | M1 report and five diagnostic figures; confirm final team EDA.
+R03 | 7,16 | ADR target, justified prediction point and feature audit | DONE | docs/leakage/regression.csv; 31 source fields audited; 18 predictors.
+R04 | 6,16 | Reproducible partitioning and leakage-safe preprocessing | DONE | canonical split manifest; fold-local imputation/encoding/scaling; final lock.
+R05 | 7,11,19 | At least three regression models, baseline and tuned | DONE | Ridge, Decision Tree, Random Forest; six configurations.
+R06 | 11 | Ensemble model included | DONE | Random Forest baseline and tuned.
+R07 | 7,11 | Approved hyperparameter optimization for all three | DONE | GridSearchCV (Ridge), RandomizedSearchCV (DT/RF); 34 successful candidates.
+R08 | 11 | Search spaces, criterion, best configuration documented | DONE | search_results.json and tuning summaries; CV MAE criterion.
+R09 | 7 | MAE, MSE and/or RMSE, R2 and development evaluation | DONE | all four metrics on train, CV, validation for six configurations.
+R10 | 11,21 | No repeated final-test inspection during selection | DONE at current stage | test locked; no test records; retain protection until authorized evaluation.
+R11 | 12,19 | Fair baseline-vs-tuned comparison across families | PARTIAL | raw results and analysis available; M2.10 reproducible final comparison tables pending.
+R12 | 12 | Record preprocessing, representation, parameters, metrics, training times | PARTIAL | development records complete; final-test records pending.
+R13 | 9 | PCA explained variance, component justification, at least two supervised models with/without PCA | SHARED/PENDING | coordinate and verify PCA owner evidence; no regression PCA results verified here. Two models is project-wide minimum, not necessarily two regression models.
+R14 | 9 | Classification original/PCA/LDA comparison | SHARED | classification/dimensionality reduction owners; not a regression LDA requirement.
+R15 | 12 | Clearly justified deployed model selection | PARTIAL | minimum validation MAE planned; RF tuned leads original features only; PCA review and freeze pending.
+R16 | 7,12,18 | Final supervised test results | PENDING | authorize after freeze, refit and evaluate once under team protocol.
+R17 | 13,17,18,19,21 | Saved fitted preprocessing/model pipeline and real ADR inference | PENDING | artifact, metadata, integrity checks and new-booking prediction.
+R18 | 13 | Runnable CLI/GUI, analysis, model/tuning/comparison access and selected-model display | SHARED/PENDING | regression CLI integration and full application verification.
+R19 | 15,17,20 | Modular code, dependencies, reproducibility | PARTIAL | source/tests/dependencies exist; final README and reproduction review pending.
+R20 | 17,18 | Evaluation tables, figures, final report, leakage audit | PARTIAL | M1 report complete; M2 tables/figures/report and final audit integration pending.
+R21 | 17,18,21 | GitHub and identifiable incremental contributions | DONE to current checkpoint | commits below; final integration/review pending.
+R22 | 17,18 | ZIP with README repo URL and submitted SHA, code/results/dependencies; exclude serialized fitted artifacts | SHARED/PENDING | final packaging; artifacts must remain locally available for demo.
+R23 | 17,18,20,21 | Live demonstration and individual understanding of entire workflow | PENDING | TA preparation, integrated application dry run.
+R24 | 8,10,19 | Classification and clustering baseline/optimized comparisons and interpretation | SHARED | other owners; do not infer team completion from regression status. Supplementary clustering PR #7 observed merged into develop.
+
+3. DATA AND METHODOLOGY
+=======================
+Raw H2: 79,330 rows x 31 fields; 25,902 exact duplicates removed; 53,428 cleaned rows with row_id. Train 37,399; validation 8,014; final test 8,015. Random stratified 70/15/15 using IsCanceled, seed 42; IsCanceled excluded from regression predictors. Five predefined training CV folds. Target ADR; booking creation assumed; retrospective records are proxies, not guaranteed booking-time snapshots.
+Numeric predictors (11): LeadTime, ArrivalDateYear, ArrivalDateWeekNumber, ArrivalDateDayOfMonth, StaysInWeekendNights, StaysInWeekNights, Adults, Children, Babies, PreviousCancellations, PreviousBookingsNotCanceled.
+Categorical predictors (7): ArrivalDateMonth, Meal, Country, MarketSegment, DistributionChannel, IsRepeatedGuest, ReservedRoomType.
+Excluded (12): IsCanceled, AssignedRoomType, BookingChanges, DepositType, Agent, Company, DaysInWaitingList, CustomerType, RequiredCarParkingSpaces, TotalOfSpecialRequests, ReservationStatus, ReservationStatusDate. ADR target and internal row_id not predictors.
+Numeric median imputation; scaling for Ridge; categorical constant __MISSING__, one-hot encoding, min_frequency=10, unknown ignored. Tree models unscaled. Original representation sparse-enabled. Fold-local pipeline fitting. CV aggregation arithmetic mean of each fold metric separately. CV RMSE is not necessarily sqrt(mean CV MSE).
+Primary tuning metric: minimum five-fold CV MAE. Planned selection: minimum validation MAE, tie CV MAE then baseline then deterministic model/representation/configuration ordering (team convention; verify at freeze). No final test for selection.
+Raw H2 bytes: 16063150; SHA256: 6796f5b9b2b9e7281662b29730fc2880f8e614107d0d14d09be2ede1a6e605a4
+Canonical split SHA256: 48c94477bf56ce246d372cf80f73ec4f911017e6b7eed12bd24c53d8a1539fcd
+Environment: Python 3.12.10, sklearn 1.5.2, numpy 1.26.4, pandas 2.2.3, scipy 1.13.1, joblib 1.4.2. Latest observed pytest 8.3.3. CV/search workers 2; RF estimator workers 1.
+
+4. M1 IMPLEMENTATION HISTORY
+============================
+5d95896 objective and booking-time assumptions
+c7778ba full feature leakage audit
+85dd8b5 regression configuration and search spaces
+65f4457 Ridge constructor
+c74e2b6 leakage-safe training pipeline
+b5e1a7f canonical CV and evaluation
+07e1db5 official baseline and saved results
+2a53765 residual diagnostics and figures
+3e802f8 regression-specific tests (34; full suite 206)
+82e37cf M1 regression report
+d74d083 shared logger compatibility; isolated synthetic split manifests (full suite 228)
+d356ab2 freeze guard and four tests (38 regression, 232 full)
+a8f5fdb historical/current test documentation correction
+PR #5 integrated M1; historical report still records review status as of its own checkpoint. Independent M2 review pending.
+M1 report: docs/report_sections/regression.md. Five PNGs: actual_vs_predicted, residuals, residual_distribution, adr_distribution, cv_fold_metrics. residual_diagnostics.json retains detailed evidence.
+Extreme ADR 5400 retained (authenticity unknown); Ridge training prediction 69.4086, residual 5330.5914. Training top ~1% absolute residuals contribute 65.80% SSE; validation 23.61%. Fold 4 contains extreme observation; RMSE 66.1442 vs ~25 elsewhere. Negative Ridge predictions retained, not clipped: 194 training, 50 validation. Retrospective feature timing and random split limit deployment claims.
+
+5. M2 INTERNAL TASK REGISTER
+===========================
+01 DONE    Repository synchronization: 6831e6e; 232 tests.
+02 DONE    Decision Tree implementation: ed0dd40; 15 targeted, 53 regression, 247 full tests.
+03 DONE    Random Forest implementation: 760a3ad; 15 targeted, 68 regression, 262 full tests.
+S01 DONE   Sync merge 6fcc24c; incoming 34 files, no overlap; 277 full tests passed, 5 skipped.
+04 DONE    All original baselines: b60b55f; 96 regression, 305 full passed, 5 skipped.
+05 DONE    Resumable tuning infrastructure: 7d57d6e; 88 new tests, 244 combined, 393 full passed, 5 skipped.
+06 DONE    Official Ridge tuning: 81f95c9; 244 combined tests.
+07 DONE    Official Decision Tree tuning: 419f4a9; 244 combined tests.
+08 DONE    Official Random Forest tuning: 23a543e; 244 combined tests; remote verified.
+09 DONE    Search/runtime consolidation: 7a7f06a; 73 new, 317 combined, 466 full passed, 5 skipped.
+S02 DONE    Incoming develop sync: 43e2ffc; backup, merge, integrity checks, tests and publication verified.
+DOC01 PARTIAL This tracker created; repository placement and commit pending.
+10 PARTIAL Baseline vs tuned comparison: A evidence verified, B analysis done, C implementation onward pending; resume after DOC01.
+11 PENDING Regression diagnostic comparison figures.
+12 PENDING PCA coordination and review.
+13 PENDING Final selection freeze (coordinate Mohammed Hassan).
+14 PENDING Refit frozen configurations on train+validation under agreed protocol.
+15 PENDING Authorized final-test evaluation once; no reselection.
+16 PENDING Saved model artifact and metadata.
+17 PENDING Regression inference.
+18 PENDING Final automated verification.
+19 PENDING CLI integration review (coordinate Hala).
+20 PENDING Final regression report.
+21 PENDING Repository integration and reproducibility/packaging review.
+22 PENDING TA discussion preparation.
+Auxiliary S01/S02/DOC01 do not change 22-task denominator. No task marked done before evidence and publication verification.
+
+6. OFFICIAL PERFORMANCE RESULTS (ORIGINAL FEATURES)
+==================================================
+Source: outputs/regression/results.csv and six training diagnostics JSON files; printed in M2.10 A.3. Values rounded to six decimal places here; original files authoritative.
+Model/config       Split          MAE          MSE         RMSE          R2
+Ridge baseline      train         17.265912  1360.931989    36.890812     0.464085
+Ridge baseline      cv            17.330560  1366.757287    33.062410     0.568022
+Ridge baseline      validation    17.035137   588.234198    24.253540     0.663399
+Ridge tuned         train         17.265912  1360.931989    36.890812     0.464085
+Ridge tuned         cv            17.330560  1366.757287    33.062410     0.568022
+Ridge tuned         validation    17.035137   588.234198    24.253540     0.663399
+DT baseline         train          0.353642    10.022227     3.165790     0.996053
+DT baseline         cv            14.674561  2941.954998    50.281759    -0.298867
+DT baseline         validation    14.269000  4185.941617    64.698853    -1.395290
+DT tuned            train         10.078579   935.498991    30.585928     0.631614
+DT tuned            cv            14.403358  1456.600036    34.843010     0.512387
+DT tuned            validation    13.699582   601.807106    24.531757     0.655632
+RF baseline         train          4.432171   249.198189    15.786012     0.901869
+RF baseline         cv            11.851042  1443.982462    34.562077     0.508838
+RF baseline         validation    11.349313   564.690696    23.763222     0.676871
+RF tuned            train          4.377024   221.684073    14.889059     0.912704
+RF tuned            cv            11.831043  1487.212605    35.235827     0.485039
+RF tuned            validation    11.305547   546.162041    23.370110     0.687474
+
+Validation MAE reduction / MSE reduction / RMSE reduction / absolute R2 gain / train-validation MAE gap before -> after:
+Ridge baseline: 0.000000% / 0.000000% / 0.000000% / 0.000000 / -0.230775 -> -0.230775
+DT baseline: 3.990594% / 85.623137% / 62.083166% / 2.050923 / 13.915358 -> 3.621003
+RF baseline: 0.385631% / 3.281204% / 1.654285% / 0.010603 / 6.917142 -> 6.928523
+Ridge search recovered baseline; all metrics unchanged. DT regularization reduces overfitting evidence, not proof of elimination. RF improves all validation metrics but CV MSE/RMSE worsen and CV R2 falls; MAE improves. Tuned RF leads all four original-feature validation metrics, not final selection. No statistical significance established.
+
+7. SEARCH AND COMPUTATIONAL EVIDENCE
+====================================
+Ridge: grid alpha [0.01,0.1,1,10,100], fit_intercept [true,false]; 10/10 combinations; winner #5 alpha=1, intercept=true; CV MAE 17.3305595743838; std 0.2241342869728994.
+DT: random max_depth [5,10,20,None], min_samples_leaf [1,5,20], min_samples_split [2,10,30]; 12/36; winner #7 depth=20, leaf=5, split=2; CV MAE 14.403358074597168; std 0.14699358779414057. Baseline depth=None, leaf=1, split=2.
+RF: random max_depth [10,20,None], max_features [0.5,1.0], min_samples_leaf [1,5,10], n_estimators [100,200]; 12/36; winner #6 depth=None, features=1.0, leaf=1, trees=200; CV MAE 11.831042824333377; std 0.22381216062973872. Baseline 100 trees, other winner settings unchanged.
+All 34 candidates successful; all use five canonical folds. 170 search fits + 15 winner CV fits + 3 full fits = 188 official tuning pipeline fits (excludes baselines).
+Model    Search wall seconds    Baseline CV sum     Tuned CV sum      Baseline full     Tuned full
+Ridge      10.8238933              1.7665303          1.8492649          0.3501862        0.4567038
+DT         25.4760459             15.6048920          5.6535916          3.9412553        1.4799983
+RF       3565.1939171           1008.2315376       1812.4703360        261.6164004      515.7114645
+Combined search wall seconds 3601.4938563 (60.0248976 minutes). Search time, candidate mean fold fit, CV sum and full fit are different measurements. Do not sum as elapsed command time. Training and validation share same full fit. Runtime differences descriptive only.
+Ridge full orchestration recorded 20.82 s; DT complete orchestration unavailable; RF external log wall 5186.2364345 s (86.4373 min), Python orchestration 5179.18 s. No rerun to recover missing timing.
+M2.09 generated 3 search rows, 34 candidate rows, 3 runtime rows; deterministic CSV, competition ranking with first winner on exact ties; resumption reused all 3, 17 checksums/timestamps unchanged. Explicit LF attributes for these 3 CSVs.
+
+8. SOURCE FILES AND REPRODUCTION
+================================
+src/regression/models.py, train.py, evaluate.py, baseline.py, tune.py, tune_experiments.py, visualize.py, tuning_summary.py.
+config/regression.yaml; docs/leakage/regression.csv; docs/report_sections/regression.md.
+From repository root in activated environment:
+  python -m pip check
+  python -m pytest tests/test_regression.py tests/test_regression_tuning.py tests/test_tuning.py tests/test_regression_tuning_summary.py -q --tb=short
+  python -m pytest -q --tb=short
+Development-stage reproduction only (do not rerun official fits needlessly; preserve locked test and selection guards):
+  python -m src.regression.baseline
+  python -m src.regression.tune_experiments --model ridge
+  python -m src.regression.tune_experiments --model decision_tree
+  python -m src.regression.tune_experiments --model random_forest
+  python -m src.regression.tuning_summary
+After selection freeze do not delete marker or unlock test to bypass safeguards. Final CLI commands and artifact regeneration commands to be verified in later tasks.
+
+9. BACKUPS, GIT AND VERIFICATION
+================================
+Latest official M2.09 commit: 7a7f06a83f199c85fba47ffb53f4fbf6947b05ed; 6 files, 2163 insertions, 1 deletion; published and fetched successfully. Git fsck checked 547 objects without reported errors.
+Desktop checkpoints: M2_05_PreTuning_Checkpoint.json; M2_06_PostRidge_Checkpoint.json; M2_07_PostDecisionTree_Checkpoint.json; M2_08_PostRandomForest_Checkpoint.json; M2_09_PostConsolidation_Checkpoint.json (17 entries). Retain historical files and separate results/search backups. Latest verified raw results.csv: 7925 bytes, SHA256 089A3FCDBD23162B96F3FE9246B8228FC9557B9D085D387D83CBD59D78B69E83. search_results.json: 18991 bytes, SHA256 9860D25949F0C5A0B09165638530477B16F648F24861FC19AACC0DC96C4B90D5.
+Desktop M2_09_ backups (same bytes as outputs/regression/):
+tuning_candidate_summary.csv 11981 bytes DFA7333CA1B53EB6FF71902ADFFFE9FAE7B3ED08499D482B40E0951CD2DBA6B0
+tuning_runtime_summary.csv 1281 bytes DA87F4397F3E057060C73BE4C5A98457412B413A9C7527CAD1962BA8D6E2F9F3
+tuning_search_summary.csv 1413 bytes 7788F9C5A501F3EA25FE3234C09B8DDFC0FDDCD2D768C0BA001019C8B32BD10E
+RF execution log: Desktop/M2_08_RandomForest_Execution_Log.txt; 5284 bytes; SHA256 A8665EED90C3FA8011622270B684E08D7CE46B8A90F25B7BF38269D362635344.
+M2.S02 backup: ../Git_Backups/Mokhtar_M2_PreSync_7a7f06a.bundle; 598 objects, 11 refs, complete history verified. Exact length: 2091659 bytes. SHA256: 4BD13FEA7BFACF75EF8617041017244BF02C390A3FDAD3A014BACB84971E32CE. Incoming changes: 17 new clustering files, 42594 insertions, 0 overlap with 19 local changed files. Common ancestor ecd685fdc30c3637db3574e72ba5b75bf7cda558. Merge 43e2ffca2fc461fa6084ea4361eb1b63f8adb0ef, 2026-12-16 18:43:44 +0200, parents 7a7f06a83f199c85fba47ffb53f4fbf6947b05ed and 9c4a50c74b834df3bb59866616292e21413ad4a4; ort, no conflicts. All 17 incoming files added, no protected regression/shared changes detected. Push and fetch verified; local and remote HEAD identical; working tree clean.
+Latest test evidence: 73 new tests in 2.78s; 317 combined in 22.18s (14 warnings); 466 full in 27.03s (5 skipped, 15 warnings), zero failures. pip check clean. Post-S02: 317 regression-related tests passed in 25.72s (14 warnings); 6 supplementary clustering tests passed in 4.16s; 472 full-suite tests passed in 26.64s (5 skipped, 15 warnings), zero failures. pip check and git diff --check passed; git fsck checked 547 objects without reported errors. Post-merge all 17 output hashes, raw H2 identity, canonical split, 3 baseline and 3 tuned configurations, 34 candidates and reuse of 3 summaries verified. No new official fitting; final test locked; selection absent. These are user-reported local executions, not tests executed by this tracker.
+
+10. KNOWN LIMITATIONS AND RESOLUTIONS
+====================================
+- M1 independent review prompted freeze guard and documentation correction; M2 independent review not complete.
+- Intermittent GitHub port 443 connectivity failures; later retries succeeded. Root cause unknown; do not fabricate diagnosis or recreate commits.
+- Windows LF/CRLF: compare normalized historical text when appropriate; new summary CSVs explicitly LF to preserve byte identity.
+- Tuning checkpoints are per search/model, not per candidate; no complete historical config fingerprint. Single-writer only; no crash-atomic guarantee for multi-file publications. Summary rollback tested for OSError/KeyboardInterrupt; tuned publication catches Exception, not all BaseException.
+- Extreme ADR retained, feature timing uncertain, random split not chronological validation. No claim of statistical significance or production readiness.
+- DT complete command wall time unavailable. Do not estimate as observed.
+- Comparison tables/figures, PCA, final selection/test, artifact, inference and application not yet complete. Existing results do not establish end-to-end requirement satisfaction.
+
+11. TRACKER UPDATE PROCEDURE
+============================
+At each completed task: record actual date, task ID, official requirement IDs, changed files, actual outputs, tests (passed/failed/skipped/warnings and duration), commit SHA, push/fetch state, checkpoint/checksums, limitations and next action. Update status only when evidence supports it. Keep prior entries; append change history. Commit tracker updates with relevant meaningful work or a documentation commit. Do not claim background monitoring: update during each project session using actual supplied evidence. Keep one canonical repository copy, not competing versions. Do not replace original CSV/JSON evidence with rounded tracker values.
+
+CHANGE LOG
+==========
+2026-12-16 | v1.0 | Initial requirements mapping and consolidated history through M2.09, M2.10 A/B and M2.S02 inspection/backup. Created as standalone TXT; repository copy/commit not yet performed. Official requirement sections consulted from Library project specification; team-specific workflow from prior project history. Final team acceptance not assessed.
+2026-12-16 | v1.1 | M2.S02 closed: verified backup metadata, conflict-free merge, post-merge integrity, 472 passing full-suite tests and successful remote publication. Requirements R04/R10/R19/R21 evidence strengthened; no additional official requirement claimed complete. M2.DOC01 repository placement and commit pending.
+NEXT ENTRY: M2.DOC01 publication and M2.10 comparison implementation.
