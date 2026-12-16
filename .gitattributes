@@ -4,3 +4,7 @@ data/splits/*.csv text eol=lf
 outputs/regression/tuning_search_summary.csv text eol=lf
 outputs/regression/tuning_candidate_summary.csv text eol=lf
 outputs/regression/tuning_runtime_summary.csv text eol=lf
+outputs/regression/model_performance_summary.csv text eol=lf
+outputs/regression/baseline_tuned_comparison.csv text eol=lf
+outputs/regression/generalization_summary.csv text eol=lf
+outputs/regression/validation_ranking.csv text eol=lf
