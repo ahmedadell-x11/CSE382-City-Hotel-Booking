@@ -203,3 +203,64 @@ def test_negative_threshold_rejected(trained_pipeline, config):
             configuration="baseline",
             split="validation",
         )
+# ============================================================
+# R2: EXPERIMENT IDENTITY VALIDATION TESTS
+# ============================================================
+
+
+def test_model_identity_mismatch_rejected(trained_pipeline, config):
+    """Reject an incorrect model identifier."""
+
+    with pytest.raises(ValueError, match="Model identity mismatch"):
+        evaluate_model(
+            trained_pipeline,
+            "random_forest",
+            config,
+            configuration="baseline",
+            split="validation",
+        )
+
+
+@pytest.mark.parametrize("representation", ["pca", "lda"])
+def test_representation_identity_mismatch_rejected(
+    trained_pipeline,
+    config,
+    representation,
+):
+    """Reject incorrect PCA/LDA representation identifiers."""
+
+    with pytest.raises(ValueError, match="Representation mismatch"):
+        evaluate_model(
+            trained_pipeline,
+            "logistic_regression",
+            config,
+            configuration="baseline",
+            split="validation",
+            representation=representation,
+        )
+
+
+def test_original_identifier_rejects_pca_pipeline(
+    trained_pipeline,
+    config,
+):
+    """Reject an original identifier for a pipeline containing PCA."""
+
+    from sklearn.decomposition import PCA
+    from sklearn.pipeline import Pipeline
+
+    pca_pipeline = Pipeline([
+        ("preprocess", trained_pipeline.named_steps["preprocess"]),
+        ("reducer", PCA(n_components=2)),
+        ("model", trained_pipeline.named_steps["model"]),
+    ])
+
+    with pytest.raises(ValueError, match="Representation mismatch"):
+        evaluate_model(
+            pca_pipeline,
+            "logistic_regression",
+            config,
+            configuration="baseline",
+            split="validation",
+            representation="original",
+        )

@@ -1,0 +1,12 @@
+pca_variance_target: 0.95
+
+lda_components: 1
+
+regression_model: ridge
+
+classification_model: logistic_regression
+
+representations:
+  - original
+  - pca
+  - lda
