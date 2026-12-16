@@ -1,4 +1,6 @@
 import argparse
+import hashlib
+import pandas as pd
 from src.utils.config import load_config_for_tasks, PROJECT_ROOT
 from src.data.loader import load_data
 from src.data.cleaning import clean_data
@@ -52,8 +54,8 @@ def build_parser():
     cluster.add_argument(
     "--algorithm",
     required=True,
-    choices=["kmeans", "gmm", "agglomerative", "all"]
-)
+    choices=["kmeans", "gmm", "agglomerative"]
+    )
     # Add comparison command
     compare = commands.add_parser("compare")
 
@@ -165,7 +167,18 @@ def run_train(config_path, task, model):
         config = load_config_for_tasks(
             ["classification"], path=config_path
         )
+        # Protect the selected model's results
+        selection_path = (
+            PROJECT_ROOT
+            / config["paths"]["outputs"]
+            / "classification"
+            / "selection.json"
+        )
 
+        if selection_path.exists():
+            raise PermissionError(
+                "Classification selection is frozen."
+            )
         # Train Logistic Regression
         pipeline = train_classifier(model, config)
 
@@ -218,6 +231,22 @@ def run_train(config_path, task, model):
     else:
         raise ValueError("Unsupported Milestone 1 model.")
     
+# Read previously saved clustering results
+def load_cluster_results(path):
+    if not path.exists():
+        return []
+
+    with path.open(encoding="utf-8", newline="") as file:
+        records = list(csv.DictReader(file))
+
+    for record in records:
+        record["parameters"] = json.loads(record["parameters"])
+        record["metrics"] = json.loads(record["metrics"])
+        record["training_time"] = float(record["training_time"])
+        record["seed"] = int(record["seed"])
+
+    return records
+
 # Train and evaluate K-Means
 def run_cluster(config_path, algorithm):
     config = load_config_for_tasks(["clustering"], path=config_path)
@@ -240,35 +269,112 @@ def run_cluster(config_path, algorithm):
         configuration="baseline",
         sample_id="common_sample"
     )
+        # Find the clustering sample file
+    sample_path = (
+        PROJECT_ROOT
+        / config["paths"]["outputs"]
+        / "clustering"
+        / "sample_indices.csv"
+    )
 
-    print("K-Means completed.")
+    # Identify the exact sample used
+    sample_hash = hashlib.sha256(
+        sample_path.read_bytes()
+    ).hexdigest()
+
+    # Prepare the experiment record
+    record = {
+        "experiment_id": (
+            f"clustering:{algorithm}:baseline:"
+            "original:cluster_sample:common_sample"
+        ),
+        "task": "clustering",
+        "model": algorithm,
+        "configuration": "baseline",
+        "representation": "original",
+        "preprocessing": "schema_v1:scaled:dense",
+        "parameters": result["model"].get_params(),
+        "evaluation_split": "cluster_sample",
+        "metrics": metrics,
+        "training_time": result["fit_seconds"],
+        "split_hash": sample_hash,
+        "seed": config["project"]["random_state"],
+        "sample_id": "common_sample",
+    }
+        # Find the saved results
+    results_path = (
+        PROJECT_ROOT
+        / config["paths"]["outputs"]
+        / "clustering"
+        / "results.csv"
+    )
+
+    # Read existing results
+    records = load_cluster_results(results_path)
+
+    # Check whether this experiment already exists
+    for old_record in records:
+        if old_record["experiment_id"] == record["experiment_id"]:
+            print("Experiment already exists. Keeping saved results.")
+            return
+
+    # Add the new result
+    records.append(record)
+        # Save all clustering results
+    # Find the assignments file
+    assignments_path = results_path.parent / "cluster_assignments.csv"
+
+    # Create assignments for this algorithm
+    assignments = pd.DataFrame({
+        "row_id": result["row_ids"],
+        "algorithm": algorithm,
+        "configuration": "baseline",
+        "sample_id": "common_sample",
+        "label": result["labels"],
+    })
+
+    # Keep previous assignments
+    if assignments_path.exists():
+        old_assignments = pd.read_csv(assignments_path)
+        assignments = pd.concat(
+            [old_assignments, assignments],
+            ignore_index=True
+        )
+
+    # Save assignments and results
+    assignments.to_csv(assignments_path, index=False)
+    write_results("clustering", records, config)
+    print(f"{algorithm} completed.")
     print("Silhouette score:", metrics["silhouette"])
     print("Davies-Bouldin index:", metrics["davies_bouldin"])
 
 # Display saved baseline results
+# Display results using the shared comparison function
 def run_compare(config_path, task):
-    config = load_config_for_tasks([], path=config_path)
-    output_dir = PROJECT_ROOT / config["paths"]["outputs"]
+    from src.evaluation.comparison import compare_results
 
-    tasks = ["regression", "classification", "clustering"]
+    config = load_config_for_tasks([], path=config_path)
+
+    results = compare_results(config)
 
     if task != "all":
-        tasks = [task]
+        results = results[results["task"] == task]
 
-    for name in tasks:
-        path = output_dir / name / "results.csv"
+    if results.empty:
+        print("No results available.")
+        return
 
-        if not path.exists():
-            print(name, "results are not available yet.")
-            continue
+    print(results[
+        [
+            "task",
+            "model",
+            "configuration",
+            "representation",
+            "evaluation_split",
+            "metrics"
+        ]
+    ].to_string(index=False))
 
-        print("\n", name.upper())
-
-        with path.open(encoding="utf-8", newline="") as file:
-            for row in csv.DictReader(file):
-                if row["configuration"] == "baseline":
-                    print(row["model"], row["evaluation_split"])
-                    print(json.loads(row["metrics"]))
 
 # Read the command entered by the user
 # Read and execute the selected command
