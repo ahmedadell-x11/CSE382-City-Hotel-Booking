@@ -3,7 +3,7 @@
 import numpy as np
 import pandas as pd
 import pytest
-
+from src.features import analysis as analysis_module
 from sklearn.base import clone
 from sklearn.decomposition import PCA
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
@@ -576,3 +576,130 @@ def test_experiments_respect_frozen_selection(
             "regression",
             reduction_config,
         )
+        # ============================================================
+# PCA TRAINING ANALYSIS
+# ============================================================
+
+
+def test_training_pca_analysis(
+    reduction_config,
+    synthetic_data,
+    tmp_path,
+    monkeypatch,
+):
+    X, y = synthetic_data
+
+    reduction_config["paths"]["outputs"] = str(tmp_path)
+
+    requested_splits = []
+
+    def fake_get_task_data(task, split, config):
+        assert task == "regression"
+
+        requested_splits.append(split)
+
+        assert split == "train"
+
+        return X, y
+
+    def fake_load_splits(config):
+        return {
+            "train": pd.DataFrame({
+                "row_id": X.index,
+            }),
+            "manifest": {
+                "split_hash": "a" * 64,
+            },
+        }
+
+    monkeypatch.setattr(
+        analysis_module,
+        "get_task_data",
+        fake_get_task_data,
+    )
+
+    monkeypatch.setattr(
+        analysis_module,
+        "load_splits",
+        fake_load_splits,
+    )
+
+    summary = analysis_module.analyze_training_pca(
+        "regression",
+        reduction_config,
+    )
+
+    assert requested_splits == ["train"]
+
+    assert summary["scope"] == "train"
+
+    assert summary["training_samples"] == len(X)
+
+    assert summary["total_explained_variance"] >= 0.95
+
+    assert (
+        1 <= summary["n_components"]
+        <= summary["original_features"]
+    )
+
+    expected_reduction = (
+        (
+            summary["original_features"]
+            - summary["n_components"]
+        )
+        / summary["original_features"]
+        * 100
+    )
+
+    assert summary[
+        "dimensionality_reduction_percentage"
+    ] == pytest.approx(expected_reduction)
+
+    assert summary["split_hash"] == "a" * 64
+
+
+def test_save_pca_analysis(
+    reduction_config,
+    synthetic_data,
+    tmp_path,
+):
+    import json
+
+    X, y = synthetic_data
+
+    pipeline = build_pca_pipeline(
+        "regression",
+        Ridge(),
+        reduction_config,
+    )
+
+    pipeline.fit(X, y)
+
+    summary = summarize_pca(pipeline)
+
+    summary.update({
+        "task": "regression",
+        "model": "ridge",
+        "pca_variance_target": 0.95,
+    })
+
+    analysis_module.save_pca_analysis(
+        summary,
+        tmp_path,
+    )
+
+    summary_path = tmp_path / "reduction_summary.json"
+
+    figure_path = tmp_path / "explained_variance.png"
+
+    assert summary_path.is_file()
+
+    assert figure_path.is_file()
+
+    assert figure_path.stat().st_size > 0
+
+    saved = json.loads(
+        summary_path.read_text(encoding="utf-8")
+    )
+
+    assert saved == summary
