@@ -1,0 +1,20 @@
+{
+    "LeadTime": 45,
+    "ArrivalDateYear": 2017,
+    "ArrivalDateWeekNumber": 32,
+    "ArrivalDateDayOfMonth": 10,
+    "StaysInWeekendNights": 2,
+    "StaysInWeekNights": 3,
+    "Adults": 2,
+    "Children": 0,
+    "Babies": 0,
+    "PreviousCancellations": 0,
+    "PreviousBookingsNotCanceled": 1,
+    "ArrivalDateMonth": "August",
+    "Meal": "BB",
+    "Country": "PRT",
+    "MarketSegment": "Online TA",
+    "DistributionChannel": "TA/TO",
+    "IsRepeatedGuest": "0",
+    "ReservedRoomType": "A"
+}
