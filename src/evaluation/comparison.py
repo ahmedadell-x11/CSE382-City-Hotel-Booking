@@ -982,10 +982,12 @@ def freeze_selection(task: str, config: dict) -> dict:
             if representation == "original":
                 continue
 
-            # Reduced candidates require verified tuning evidence.
 
-            if representation not in verified_representations:
-                continue
+            if (
+                    configuration != "tuned"
+                    or representation not in verified_representations
+                ):
+                    continue
 
         eligible.append(pair)
 

@@ -983,6 +983,61 @@ def test_tuned_reduced_candidate_can_win(config):
         },
     }
 
+def test_reduced_baseline_cannot_win_using_tuned_evidence(config):
+    """Tuning evidence makes the tuned candidate eligible, not its baseline."""
+
+    complete_regression(
+        config,
+        reduced_tuned=True,
+    )
+
+    write_ridge_search_evidence(config)
+
+    path = (
+        directory(config, "dimensionality_reduction")
+        / "results.csv"
+    )
+
+    import csv
+
+    with path.open(
+        "r",
+        encoding="utf-8",
+        newline="",
+    ) as file:
+        rows = list(csv.DictReader(file))
+
+    for row in rows:
+        if (
+            row["model"] == "ridge"
+            and row["configuration"] == "baseline"
+            and row["representation"] == "pca"
+        ):
+            metrics = json.loads(row["metrics"])
+            metrics["mae"] = 0.1
+            row["metrics"] = json.dumps(metrics)
+
+    with path.open(
+        "w",
+        encoding="utf-8",
+        newline="",
+    ) as file:
+        writer = csv.DictWriter(
+            file,
+            fieldnames=RESULT_COLUMNS,
+        )
+        writer.writeheader()
+        writer.writerows(rows)
+
+    selected = freeze_selection(
+        "regression",
+        config,
+    )["selected"]
+
+    assert selected["model"] == "ridge"
+    assert selected["representation"] == "pca"
+    assert selected["configuration"] == "tuned"
+    assert selected["params"] == {"alpha": 0.1}
 
 def test_classification_freeze_maximizes_f1(config):
 
