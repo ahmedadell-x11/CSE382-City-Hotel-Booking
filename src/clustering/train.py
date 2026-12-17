@@ -9,6 +9,7 @@ from src.utils.config import PROJECT_ROOT
 from src.data.splits import get_task_data
 from src.clustering.preprocessing import build_clustering_preprocessor
 from src.clustering.models import get_model
+from src.clustering.selection import select_candidate
 
 
 def get_common_sample(config: dict) -> pd.DataFrame:
@@ -148,12 +149,8 @@ def fit_full_kmeans(config: dict) -> dict:
         if record["model"] == "kmeans"
     )
 
-    best_params = kmeans_search["best_params"]
-
-    if not best_params or kmeans_search["best_cv_score"] is None:
-        raise ValueError(
-            "No valid optimized K-Means configuration."
-        )
+    selected = select_candidate(kmeans_search)
+    best_params = selected["params"]
 
     print("Selected parameters:", best_params)
     print("Training K-Means on all eligible bookings...")
@@ -162,7 +159,8 @@ def fit_full_kmeans(config: dict) -> dict:
         "kmeans",
         config,
         params=best_params,
-        full_data=True
+        full_data=True,
+        adjusted=True
     )
 
     # Combine the fitted preprocessing and fitted estimator.

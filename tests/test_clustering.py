@@ -293,28 +293,77 @@ def test_search_selection_integrity(config, output_dir):
         )
 
 
-def test_provisional_hierarchical_results(output_dir):
-    """Keep supplementary results separate pending approval."""
+def test_approved_hierarchical_results(output_dir):
+    from src.clustering.selection import selection_record
 
-    comparison = pd.read_csv(
-        output_dir / "comparison_summary.csv"
+    comparison = pd.read_csv(output_dir / "comparison_summary.csv")
+    results = pd.read_csv(output_dir / "results.csv")
+
+    searches = json.loads(
+        (output_dir / "search_results.json").read_text(encoding="utf-8")
     )
+
+    selection = json.loads(
+        (output_dir / "model_selection.json").read_text(encoding="utf-8")
+    )
+
+    assert len(comparison) == 6
+    assert comparison["status"].eq("accepted").all()
+    assert len(results) == 7
+    assert results["preprocessing"].eq(
+        "schema_v1:adjusted:dense"
+    ).all()
+
+    assert selection["preprocessing"] == "schema_v1:adjusted:dense"
+
+    assert selection["selections"] == [
+        selection_record(search)
+        for search in searches
+    ]
+
+    checksum = hashlib.sha256(
+        json.dumps(
+            searches,
+            sort_keys=True,
+            separators=(",", ":"),
+            allow_nan=False
+        ).encode("utf-8")
+    ).hexdigest()
+
+    assert selection["search_results_canonical_sha256"] == checksum
 
     row = comparison[
         (comparison["algorithm"] == "agglomerative")
         & (comparison["configuration"] == "tuned")
     ].iloc[0]
 
-    assert row["status"] == "provisional"
+    params = json.loads(row["parameters"])
 
+    assert row["status"] == "accepted"
     assert row["smallest_cluster"] >= 50
+    assert params["linkage"] == "ward"
+    assert params["metric"] == "euclidean"
+    assert params["n_clusters"] == 2
 
-    supplementary = pd.read_csv(
-        output_dir / "hierarchical_cosine_assignments.csv"
+    hierarchy = next(
+        record for record in selection["selections"]
+        if record["algorithm"] == "agglomerative"
     )
 
-    assert len(supplementary) == 5000
-    assert supplementary["row_id"].is_unique
+    assert hierarchy["search_winner_parameters"]["linkage"] == "complete"
+    assert hierarchy["selected_parameters"]["linkage"] == "ward"
+
+    assert row["silhouette"] == pytest.approx(
+        hierarchy["selected_metrics"]["silhouette"]
+    )
+
+    historical = pd.read_csv(
+        output_dir / "original_methodology"
+        / "hierarchical_cosine_assignments.csv"
+    )
+
+    assert len(historical) == 5000
+    assert historical["row_id"].is_unique
 
 
 def test_common_sample_assignments(assignments, sample):
@@ -327,7 +376,7 @@ def test_common_sample_assignments(assignments, sample):
         "configuration"
     ])
 
-    assert groups.ngroups == 5
+    assert groups.ngroups == 6
 
     for _, group in groups:
 
@@ -424,7 +473,7 @@ def fitted_artifacts(artifact_dir):
         "preprocessor",
         "kmeans",
         "gmm",
-        "agglomerative_cosine",
+        "agglomerative",
         "pca_2d"
     ]
 
@@ -461,7 +510,15 @@ def test_kmeans_pipeline_reload(
     raw_features,
     assignments
 ):
+    from src.clustering.preprocessing import AdjustedClusteringPreprocessor
+
     pipeline = fitted_artifacts["kmeans"]
+
+    assert isinstance(
+        pipeline.named_steps["preprocess"],
+        AdjustedClusteringPreprocessor
+    )
+    assert pipeline.named_steps["model"].n_clusters == 5
 
     predictions = pipeline.predict(raw_features)
 
@@ -521,24 +578,26 @@ def test_gmm_reload(
 def test_hierarchical_reload(
     fitted_artifacts,
     sample,
-    output_dir
+    assignments
 ):
-    model = fitted_artifacts["agglomerative_cosine"]
+    model = fitted_artifacts["agglomerative"]
 
     expected = (
-        pd.read_csv(
-            output_dir / "hierarchical_cosine_assignments.csv"
-        )
+        assignments[
+            (assignments["algorithm"] == "agglomerative")
+            & (assignments["configuration"] == "tuned")
+            & (assignments["sample_id"] == "common_sample")
+        ]
         .set_index("row_id")
         .reindex(sample.index)["label"]
         .to_numpy()
     )
 
-    np.testing.assert_array_equal(
-        model.labels_,
-        expected
-    )
+    np.testing.assert_array_equal(model.labels_, expected)
 
+    assert model.linkage == "ward"
+    assert model.metric == "euclidean"
+    assert model.n_clusters == 2
     assert not hasattr(model, "predict")
 
 

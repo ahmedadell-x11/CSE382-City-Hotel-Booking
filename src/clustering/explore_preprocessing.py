@@ -30,7 +30,7 @@ from src.clustering.preprocessing import (
 def load_experiment_sample(config):
     """Verify persisted sample identity and original search provenance."""
     settings = config["task_settings"]["clustering"]
-    source = PROJECT_ROOT / config["paths"]["outputs"] / "clustering"
+    source = PROJECT_ROOT / config["paths"]["outputs"] / "clustering" / "original_methodology"
     sample_path = source / "sample_indices.csv"
     sample_hash = hashlib.sha256(sample_path.read_bytes()).hexdigest()
     indices = pd.read_csv(sample_path)

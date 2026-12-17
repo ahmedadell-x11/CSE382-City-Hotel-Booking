@@ -1,4 +1,4 @@
-﻿"""Supplementary three-algorithm adjusted preprocessing comparison."""
+"""Supplementary three-algorithm adjusted preprocessing comparison."""
 
 import argparse
 import json
@@ -113,7 +113,7 @@ def run(config, output_dir):
     sample, sample_hash = load_experiment_sample(config)
 
     original_searches = json.loads(
-        (official / "search_results.json").read_text(
+        (official / "original_methodology" / "search_results.json").read_text(
             encoding="utf-8"
         )
     )
