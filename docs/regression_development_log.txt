@@ -1,7 +1,7 @@
 CSE382 - CITY HOTEL BOOKING DEMAND
 REGRESSION REQUIREMENTS TRACKER AND DEVELOPMENT LOG
 Owner: Ahmed Mokhtar Zahed | Branch: mokhtar/regression
-Snapshot: 2026-12-17, Cairo | Version 1.9
+Snapshot: 2026-12-17, Cairo | Version 2.0
 Repository: https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking
 Recommended repository path: docs/regression_development_log.txt
 
@@ -18,7 +18,7 @@ Sources: CSE382_Project_Description_Milestones(1).pdf, sections 6, 7, 9, 11-13, 
 1. CURRENT CHECKPOINT
 =====================
 M1 regression implementation and report completed and integrated in earlier history.
-M2 internal tasks completed: 17/22 (77.27%). M2.14 guarded regression finalization, evidence integrity, synthetic fitting and artifact persistence implemented and locally verified. No official model selection frozen.
+M2 internal tasks completed: 18/22 (81.82%). M2.14 guarded regression finalization, evidence integrity, synthetic fitting and artifact persistence implemented and locally verified. No official model selection frozen.
 Latest locally committed personal HEAD before this tracker update: 6688673, Add guarded regression finalization and evidence integrity. Remote publication and post-push verification pending at this checkpoint; do not infer remote equality.
 Latest separately verified origin/develop integration: b0801c1, shared PR #12. No claim of subsequent develop synchronization.
 M2.14 implementation: src/regression/finalization.py and tests/test_regression_finalization.py; commit 6688673, 2 new files, 1448 insertions. Existing shared selection and regression training guards retained.
@@ -299,6 +299,19 @@ Fourteen focused inference tests passed.
 Documentation commit: 706d433.
 Remaining work includes team integration, report and submission checks.
 
+M2.18 COMPLETION RECORD (2026-12-17)
+=================================
+Prepared docs/regression_report_section.md for the team's final report.
+Included experimental methodology and original-feature baseline/tuned comparisons
+for Ridge, Decision Tree, and Random Forest.
+Documented PCA-versus-original Ridge results without claiming unsupported
+Random Forest PCA results.
+Reported frozen selection, final fitting, one-time held-out test metrics,
+inference demonstration, generalization limitations, and evidence locations.
+Official evaluation evidence remained unchanged.
+Report commit: 3c0a9db.
+Shared team report integration remains pending.
+
 10. KNOWN LIMITATIONS AND RESOLUTIONS
 ====================================
 - M1 independent review prompted freeze guard and documentation correction; M2 independent review not complete.
@@ -326,4 +339,5 @@ CHANGE LOG
 2026-12-17 | v1.7 | M2.15 completed: frozen tuned RF, fitted artifact, one-time final-test results and functional ADR CLI. 745 passing tests. Git publication recorded separately in implementation commit.
 2026-12-17 | v1.8 | M2.16 completed: validated ADR inference adapter, consistent JSON CLI, 752 passing tests.
 2026-12-17 | v1.9 | M2.17 completed: regression reproducibility guide and README documentation.
-NEXT ENTRY: M2.18 completion.
+2026-12-17 | v2.0 | M2.18 completed: evidence-based regression report section prepared.
+NEXT ENTRY: M2.19 completion.
