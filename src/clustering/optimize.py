@@ -255,10 +255,11 @@ def run_optimization(config: dict) -> list[dict]:
         "agglomerative"
     ]
 
-    # Use one fitted preprocessor and one common sample.
+    # Use one fitted adjusted preprocessor and one common sample.
     _, X_transformed, _ = prepare_data(
         config,
-        full_data=False
+        full_data=False,
+        adjusted=True
     )
 
     output_dir = (
@@ -288,6 +289,18 @@ def run_optimization(config: dict) -> list[dict]:
 
         raise ValueError(
             "Optimization sample differs from baseline sample."
+        )
+
+    baseline_preprocessing = baselines.loc[
+        baselines["configuration"] == "baseline",
+        "preprocessing"
+    ]
+
+    if not baseline_preprocessing.eq(
+        "schema_v1:adjusted:dense"
+    ).all():
+        raise ValueError(
+            "Optimization requires adjusted preprocessing baselines."
         )
 
     records = []

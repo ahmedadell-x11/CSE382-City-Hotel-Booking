@@ -41,7 +41,8 @@ def create_visualizations(config: dict) -> None:
     # Prepare the original common comparison sample.
     X, X_transformed, _ = prepare_data(
         config,
-        full_data=False
+        full_data=False,
+        adjusted=True
     )
 
     row_ids = X.index.to_numpy()
@@ -60,19 +61,6 @@ def create_visualizations(config: dict) -> None:
     assignments = pd.read_csv(
         output_dir / "cluster_assignments.csv"
     )
-
-    supplementary_path = (
-        output_dir / "hierarchical_cosine_assignments.csv"
-    )
-
-    if supplementary_path.exists():
-
-        supplementary = pd.read_csv(supplementary_path)
-
-        assignments = pd.concat(
-            [assignments, supplementary],
-            ignore_index=True
-        )
 
     # Fit PCA once for all six visualizations.
     pca = PCA(
@@ -167,7 +155,7 @@ def create_visualizations(config: dict) -> None:
             ].iloc[0]
 
             configuration_name = (
-                "Optimized"
+                "Selected"
                 if configuration == "tuned"
                 else "Baseline"
             )
