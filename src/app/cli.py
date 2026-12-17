@@ -281,7 +281,11 @@ def run_cluster(config_path, algorithm):
             },
         }
 
-        result = train_cluster_model(algorithm, staged_config)
+        result = train_cluster_model(
+            algorithm,
+            staged_config,
+            adjusted=True,
+        )
 
         X, _ = get_task_data("clustering", "all", config)
         sample = X.loc[result["row_ids"]]
@@ -341,7 +345,7 @@ def run_cluster(config_path, algorithm):
             "model": algorithm,
             "configuration": "baseline",
             "representation": "original",
-            "preprocessing": "schema_v1:scaled:dense",
+            "preprocessing": "schema_v1:adjusted:dense",
             "parameters": result["model"].get_params(),
             "evaluation_split": "cluster_sample",
             "metrics": metrics,

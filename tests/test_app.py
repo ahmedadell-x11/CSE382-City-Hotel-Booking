@@ -131,7 +131,7 @@ def cluster_case(tmp_path, monkeypatch):
 
     monkeypatch.setattr(cli, "PROJECT_ROOT", tmp_path)
     monkeypatch.setattr(cli, "load_config_for_tasks", lambda *a, **k: config)
-    monkeypatch.setattr(cli, "train_cluster_model", lambda *a: result)
+    monkeypatch.setattr(cli, "train_cluster_model", lambda *a, **k: result)
     monkeypatch.setattr(cli, "get_task_data", lambda *a: (data, None))
     monkeypatch.setattr(cli, "evaluate_clusters", lambda *a, **k: metrics)
 
@@ -318,3 +318,47 @@ def test_frozen_classification_is_protected(tmp_path, monkeypatch):
             "classification",
             "logistic_regression"
         )
+
+def test_cluster_matches_official_adjusted_results(tmp_path, monkeypatch):
+    import shutil
+
+    root = Path(__file__).resolve().parents[1]
+    source = root / "outputs" / "clustering"
+
+    if not (root / "data" / "raw" / "H2.csv").exists():
+        pytest.skip("Local H2 dataset is required.")
+
+    destination = tmp_path / "outputs" / "clustering"
+    destination.mkdir(parents=True)
+
+    for name in ("results.csv", "sample_indices.csv"):
+        shutil.copy2(source / name, destination / name)
+
+    records = cli.load_cluster_results(destination / "results.csv")
+
+    baseline = next(
+        r for r in records
+        if r["model"] == "kmeans"
+        and r["configuration"] == "baseline"
+    )
+
+    assert baseline["preprocessing"] == "schema_v1:adjusted:dense"
+
+    before = {
+        p.name: p.read_bytes() for p in destination.iterdir()
+    }
+
+    original_train = cli.train_cluster_model
+
+    def checked_train(*args, **kwargs):
+        assert kwargs.get("adjusted") is True
+        return original_train(*args, **kwargs)
+
+    monkeypatch.setattr(cli, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(cli, "train_cluster_model", checked_train)
+
+    cli.run_cluster(str(root / "config.yaml"), "kmeans")
+
+    assert before == {
+        p.name: p.read_bytes() for p in destination.iterdir()
+    }
