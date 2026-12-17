@@ -1,0 +1,266 @@
+"""Automated tests for the hotel booking classification module."""
+
+from copy import deepcopy
+
+import numpy as np
+import pytest
+
+from src.classification.models import get_model
+from src.classification.train import train_model
+from src.classification.evaluate import evaluate_cv, evaluate_model
+from src.preprocessing.feature_schema import get_feature_columns
+from src.utils.config import load_config_for_tasks
+
+
+@pytest.fixture(scope="module")
+def config():
+    """Load the approved classification configuration."""
+    return load_config_for_tasks(["classification"])
+
+
+@pytest.fixture(scope="module")
+def trained_pipeline(config):
+    """Train the baseline once for all tests in this module."""
+    return train_model("logistic_regression", config)
+
+
+def test_logistic_regression_constructor(config):
+    model = get_model("logistic_regression", config)
+
+    assert model.__class__.__name__ == "LogisticRegression"
+    assert model.C == 1.0
+    assert model.max_iter == 1000
+    assert model.random_state == 42
+
+
+def test_decision_tree_constructor(config):
+    model = get_model("decision_tree", config)
+
+    assert model.__class__.__name__ == "DecisionTreeClassifier"
+    assert model.random_state == 42
+
+
+def test_random_forest_constructor(config):
+    model = get_model("random_forest", config)
+
+    assert model.__class__.__name__ == "RandomForestClassifier"
+    assert model.n_estimators == 100
+    assert model.random_state == 42
+
+
+def test_invalid_model_rejected(config):
+    with pytest.raises(ValueError):
+        get_model("unsupported_model", config)
+
+
+def test_feature_count_and_target_exclusion(config):
+    features = get_feature_columns("classification", config)
+
+    assert len(features) == 18
+    assert "IsCanceled" not in features
+    assert "ADR" not in features
+    assert "ReservationStatus" not in features
+    assert "ReservationStatusDate" not in features
+    assert "row_id" not in features
+
+
+def test_training_returns_fitted_pipeline(trained_pipeline):
+    assert "preprocess" in trained_pipeline.named_steps
+    assert "model" in trained_pipeline.named_steps
+
+    model = trained_pipeline.named_steps["model"]
+
+    assert hasattr(model, "classes_")
+    assert list(model.classes_) == [0, 1]
+
+
+def test_training_time_is_recorded(trained_pipeline):
+    assert hasattr(trained_pipeline, "training_time_seconds_")
+    assert np.isfinite(trained_pipeline.training_time_seconds_)
+    assert trained_pipeline.training_time_seconds_ >= 0
+
+
+def test_invalid_training_split_rejected(config):
+    with pytest.raises(ValueError):
+        train_model("logistic_regression", config, split="test")
+
+
+def test_premature_final_refit_rejected(config):
+    with pytest.raises(PermissionError):
+        train_model(
+            "logistic_regression",
+            config,
+            split="train_validation",
+        )
+
+
+def test_invalid_parameter_prefix_rejected(config):
+    with pytest.raises(ValueError):
+        train_model(
+            "logistic_regression",
+            config,
+            params={"model__C": 0.1},
+        )
+
+
+def test_model_parameter_override(config):
+    model = get_model("logistic_regression", config)
+    model.set_params(C=0.1)
+
+    assert model.C == 0.1
+
+
+def test_validation_metrics(trained_pipeline, config):
+    result = evaluate_model(
+        trained_pipeline,
+        "logistic_regression",
+        config,
+        configuration="baseline",
+        split="validation",
+    )
+
+    metrics = result["metrics"]
+
+    required = {
+        "accuracy",
+        "precision",
+        "recall",
+        "f1",
+        "roc_auc",
+        "pr_auc",
+        "confusion_matrix",
+    }
+
+    assert set(metrics) == required
+
+    for name in required - {"confusion_matrix"}:
+        assert 0 <= metrics[name] <= 1
+
+    confusion = np.asarray(metrics["confusion_matrix"])
+    assert confusion.shape == (2, 2)
+    assert confusion.sum() == 8014
+
+
+def test_validation_experiment_identifier(trained_pipeline, config):
+    result = evaluate_model(
+        trained_pipeline,
+        "logistic_regression",
+        config,
+        configuration="baseline",
+        split="validation",
+    )
+
+    assert result["experiment_id"] == (
+        "classification:logistic_regression:"
+        "baseline:original:validation:supervised"
+    )
+
+
+def test_final_test_remains_locked(trained_pipeline, config):
+    with pytest.raises(ValueError):
+        evaluate_model(
+            trained_pipeline,
+            "logistic_regression",
+            config,
+            configuration="baseline",
+            split="test",
+        )
+
+
+def test_cv_uses_five_folds(config):
+    from src.preprocessing.pipelines import build_model_pipeline
+
+    pipeline = build_model_pipeline(
+        "classification",
+        get_model("logistic_regression", config),
+        config,
+        scale_numeric=True,
+    )
+
+    result = evaluate_cv(pipeline, config)
+
+    assert len(result["fold_metrics"]) == 5
+    assert len(result["fold_fit_seconds"]) == 5
+
+    confusion = np.asarray(result["metrics"]["confusion_matrix"])
+
+    assert confusion.shape == (2, 2)
+    assert confusion.sum() == 37399
+
+
+def test_negative_threshold_rejected(trained_pipeline, config):
+    invalid_config = deepcopy(config)
+
+    invalid_config["task_settings"]["classification"][
+        "decision_threshold"
+    ] = -0.1
+
+    with pytest.raises(ValueError, match="Decision threshold"):
+        evaluate_model(
+            trained_pipeline,
+            "logistic_regression",
+            invalid_config,
+            configuration="baseline",
+            split="validation",
+        )
+# ============================================================
+# R2: EXPERIMENT IDENTITY VALIDATION TESTS
+# ============================================================
+
+
+def test_model_identity_mismatch_rejected(trained_pipeline, config):
+    """Reject an incorrect model identifier."""
+
+    with pytest.raises(ValueError, match="Model identity mismatch"):
+        evaluate_model(
+            trained_pipeline,
+            "random_forest",
+            config,
+            configuration="baseline",
+            split="validation",
+        )
+
+
+@pytest.mark.parametrize("representation", ["pca", "lda"])
+def test_representation_identity_mismatch_rejected(
+    trained_pipeline,
+    config,
+    representation,
+):
+    """Reject incorrect PCA/LDA representation identifiers."""
+
+    with pytest.raises(ValueError, match="Representation mismatch"):
+        evaluate_model(
+            trained_pipeline,
+            "logistic_regression",
+            config,
+            configuration="baseline",
+            split="validation",
+            representation=representation,
+        )
+
+
+def test_original_identifier_rejects_pca_pipeline(
+    trained_pipeline,
+    config,
+):
+    """Reject an original identifier for a pipeline containing PCA."""
+
+    from sklearn.decomposition import PCA
+    from sklearn.pipeline import Pipeline
+
+    pca_pipeline = Pipeline([
+        ("preprocess", trained_pipeline.named_steps["preprocess"]),
+        ("reducer", PCA(n_components=2)),
+        ("model", trained_pipeline.named_steps["model"]),
+    ])
+
+    with pytest.raises(ValueError, match="Representation mismatch"):
+        evaluate_model(
+            pca_pipeline,
+            "logistic_regression",
+            config,
+            configuration="baseline",
+            split="validation",
+            representation="original",
+        )

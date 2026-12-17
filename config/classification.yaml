@@ -1,0 +1,60 @@
+# Classification task configuration
+# Target: IsCanceled (0 = not canceled, 1 = canceled)
+
+numeric_features:
+  - LeadTime
+  - ArrivalDateYear
+  - ArrivalDateWeekNumber
+  - ArrivalDateDayOfMonth
+  - StaysInWeekendNights
+  - StaysInWeekNights
+  - Adults
+  - Children
+  - Babies
+  - PreviousCancellations
+  - PreviousBookingsNotCanceled
+
+categorical_features:
+  - ArrivalDateMonth
+  - Meal
+  - Country
+  - MarketSegment
+  - DistributionChannel
+  - IsRepeatedGuest
+  - ReservedRoomType
+
+baseline_model: logistic_regression
+
+decision_threshold: 0.5
+
+models:
+  logistic_regression:
+    C: 1.0
+    max_iter: 1000
+    solver: lbfgs
+    random_state: 42
+
+  decision_tree:
+    random_state: 42
+
+  random_forest:
+    n_estimators: 100
+    random_state: 42
+    n_jobs: 1
+
+search_spaces:
+  logistic_regression:
+    C: [0.01, 0.1, 1.0, 10.0, 100.0]
+    class_weight: [null, balanced]
+
+  decision_tree:
+    max_depth: [5, 10, 20, null]
+    min_samples_leaf: [1, 5, 20]
+    criterion: [gini, entropy]
+    class_weight: [null, balanced]
+
+  random_forest:
+    n_estimators: [100, 200]
+    max_depth: [10, 20, null]
+    max_features: [sqrt, 0.5]
+    class_weight: [null, balanced]
