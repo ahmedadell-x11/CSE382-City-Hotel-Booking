@@ -7,7 +7,7 @@ import pandas as pd
 
 from src.utils.config import PROJECT_ROOT
 from src.data.splits import get_task_data
-from src.preprocessing.pipelines import build_preprocessor
+from src.clustering.preprocessing import build_clustering_preprocessor
 from src.clustering.models import get_model
 
 
@@ -52,7 +52,12 @@ def get_common_sample(config: dict) -> pd.DataFrame:
     return sample
 
 
-def prepare_data(config: dict, *, full_data: bool = False):
+def prepare_data(
+    config: dict,
+    *,
+    full_data: bool = False,
+    adjusted: bool = False
+):
     """Prepare raw and transformed clustering features."""
 
     if full_data:
@@ -61,11 +66,9 @@ def prepare_data(config: dict, *, full_data: bool = False):
     else:
         X = get_common_sample(config)
 
-    preprocessor = build_preprocessor(
-        "clustering",
+    preprocessor = build_clustering_preprocessor(
         config,
-        scale_numeric=True,
-        dense_output=True
+        adjusted=adjusted
     )
 
     X_transformed = preprocessor.fit_transform(X)
@@ -78,7 +81,8 @@ def train_model(
     config: dict,
     *,
     params: dict | None = None,
-    full_data: bool = False
+    full_data: bool = False,
+    adjusted: bool = False
 ) -> dict:
     """Train a clustering model without supervised targets."""
 
@@ -89,7 +93,8 @@ def train_model(
 
     X, X_transformed, preprocessor = prepare_data(
         config,
-        full_data=full_data
+        full_data=full_data,
+        adjusted=adjusted
     )
 
     model = get_model(algorithm, config)
