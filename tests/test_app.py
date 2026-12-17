@@ -102,29 +102,8 @@ def test_classification_calls_runner(monkeypatch):
 
 
 # Check that clustering saves results and preserves other models
-def test_cluster_saves_results(tmp_path, monkeypatch):
-    folder = tmp_path / "outputs" / "clustering"
-    folder.mkdir(parents=True)
-
-    (folder / "sample_indices.csv").write_text(
-        "row_id\n10\n11\n"
-    )
-
-    old_record = {
-        "experiment_id": (
-            "clustering:gmm:baseline:original:cluster_sample:common_sample"
-        ),
-        "model": "gmm",
-        "parameters": "{}",
-        "metrics": "{}",
-        "training_time": 1.0,
-        "seed": 42,
-    }
-
-    pd.DataFrame([old_record]).to_csv(
-        folder / "results.csv", index=False
-    )
-
+@pytest.fixture
+def cluster_case(tmp_path, monkeypatch):
     config = {
         "paths": {"outputs": "outputs"},
         "project": {"random_state": 42},
@@ -143,36 +122,111 @@ def test_cluster_saves_results(tmp_path, monkeypatch):
         "fit_seconds": 1.0,
     }
 
-    saved = []
+    metrics = {
+        "silhouette": 0.5,
+        "davies_bouldin": 1.0,
+        "n_clusters": 2,
+        "cluster_sizes": {"0": 1, "1": 1},
+    }
 
     monkeypatch.setattr(cli, "PROJECT_ROOT", tmp_path)
-    monkeypatch.setattr(
-        cli, "load_config_for_tasks", lambda *a, **k: config
-    )
-    monkeypatch.setattr(
-        cli, "train_cluster_model", lambda *a: result
-    )
-    monkeypatch.setattr(
-        cli, "get_task_data", lambda *a: (data, None)
-    )
-    monkeypatch.setattr(
-        cli, "evaluate_clusters", lambda *a, **k: {
-            "silhouette": 0.5,
-            "davies_bouldin": 1.0,
-        }
-    )
-    monkeypatch.setattr(
-        cli, "write_results", lambda *a: saved.append(a)
-    )
+    monkeypatch.setattr(cli, "load_config_for_tasks", lambda *a, **k: config)
+    monkeypatch.setattr(cli, "train_cluster_model", lambda *a: result)
+    monkeypatch.setattr(cli, "get_task_data", lambda *a: (data, None))
+    monkeypatch.setattr(cli, "evaluate_clusters", lambda *a, **k: metrics)
+
+    folder = tmp_path / "outputs" / "clustering"
+    return folder, model, metrics
+
+
+def test_cluster_saves_results(cluster_case):
+    folder, _, _ = cluster_case
 
     cli.run_cluster("config.yaml", "kmeans")
 
-    assert len(saved) == 1
-    assert saved[0][0] == "clustering"
+    assert (folder / "results.csv").exists()
+    assert (folder / "cluster_assignments.csv").exists()
+    assert (folder / "sample_indices.csv").exists()
 
-    models = [record["model"] for record in saved[0][1]]
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
 
-    assert models == ["gmm", "kmeans"]
+    cli.run_cluster("config.yaml", "kmeans")
+
+    assert before == {
+        p.name: p.read_bytes() for p in folder.iterdir()
+    }
+
+
+@pytest.mark.parametrize(
+    "conflict", ["parameters", "metrics", "split_hash", "sample_id"]
+)
+def test_cluster_rejects_conflicting_evidence(cluster_case, conflict):
+    folder, model, metrics = cluster_case
+
+    cli.run_cluster("config.yaml", "kmeans")
+
+    if conflict == "parameters":
+        model.get_params.return_value = {"n_clusters": 3}
+    elif conflict == "metrics":
+        metrics["silhouette"] = 0.6
+    else:
+        path = folder / "results.csv"
+        frame = pd.read_csv(path)
+        frame.loc[0, conflict] = "different"
+        frame.to_csv(path, index=False)
+
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+
+    with pytest.raises(ValueError, match="conflict"):
+        cli.run_cluster("config.yaml", "kmeans")
+
+    assert before == {
+        p.name: p.read_bytes() for p in folder.iterdir()
+    }
+
+
+def test_cluster_logging_failure_preserves_artifacts(cluster_case, monkeypatch):
+    folder, _, _ = cluster_case
+
+    cli.run_cluster("config.yaml", "gmm")
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+
+    def failing_logger(task, records, config):
+        staged = Path(config["paths"]["outputs"]) / "clustering"
+        (staged / "results.csv").write_text("partial")
+        raise ValueError("logging failed")
+
+    monkeypatch.setattr(cli, "write_results", failing_logger)
+
+    with pytest.raises(ValueError, match="logging failed"):
+        cli.run_cluster("config.yaml", "kmeans")
+
+    assert before == {
+        p.name: p.read_bytes() for p in folder.iterdir()
+    }
+
+
+def test_cluster_publish_failure_rolls_back(cluster_case, monkeypatch):
+    folder, _, _ = cluster_case
+
+    cli.run_cluster("config.yaml", "gmm")
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+
+    replace = cli.os.replace
+
+    def fail_assignments(source, destination):
+        if Path(destination).name == "cluster_assignments.csv":
+            raise OSError("replace failed")
+        return replace(source, destination)
+
+    monkeypatch.setattr(cli.os, "replace", fail_assignments)
+
+    with pytest.raises(OSError, match="replace failed"):
+        cli.run_cluster("config.yaml", "kmeans")
+
+    assert before == {
+        p.name: p.read_bytes() for p in folder.iterdir()
+    }
     assert (folder / "cluster_assignments.csv").exists()
 
 

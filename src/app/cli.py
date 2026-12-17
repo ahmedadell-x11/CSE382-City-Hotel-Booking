@@ -1,6 +1,11 @@
 import argparse
 import hashlib
 import pandas as pd
+import math
+import os
+import shutil
+import tempfile
+from pathlib import Path
 from src.utils.config import load_config_for_tasks, PROJECT_ROOT
 from src.data.loader import load_data
 from src.data.cleaning import clean_data
@@ -191,106 +196,241 @@ def load_cluster_results(path):
     return records
 
 # Train and evaluate K-Means
+def _cluster_evidence_matches(saved, current):
+    """Compare saved and reproduced clustering evidence."""
+
+    def metrics_match(a, b):
+        if isinstance(a, dict) and isinstance(b, dict):
+            return a.keys() == b.keys() and all(
+                metrics_match(a[k], b[k]) for k in a
+            )
+
+        if type(a) is float and type(b) is float:
+            return (
+                math.isfinite(a)
+                and math.isfinite(b)
+                and math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
+            )
+
+        return type(a) is type(b) and a == b
+
+    for key in current:
+        if key == "training_time":
+            continue
+
+        if key == "metrics":
+            if not metrics_match(saved.get(key), current[key]):
+                return False
+        elif saved.get(key) != current[key]:
+            return False
+
+    return True
+
+
+def _publish_cluster_files(files, staging_dir):
+    """Publish files and restore previous files if replacement fails."""
+    backups = {}
+    replaced = []
+
+    for i, (_, destination) in enumerate(files):
+        backup = staging_dir / ("backup-" + str(i))
+
+        if destination.exists():
+            shutil.copy2(destination, backup)
+            backups[destination] = backup
+        else:
+            backups[destination] = None
+
+    try:
+        for source, destination in files:
+            os.replace(source, destination)
+            replaced.append(destination)
+
+    except OSError:
+        for destination in reversed(replaced):
+            backup = backups[destination]
+
+            if backup is None:
+                destination.unlink(missing_ok=True)
+            else:
+                os.replace(backup, destination)
+
+        raise
+
+
 def run_cluster(config_path, algorithm):
-    config = load_config_for_tasks(["clustering"], path=config_path)
-
-    # Train the model
-    result = train_cluster_model(algorithm, config)
-
-    # Get the same bookings used for training
-    X, _ = get_task_data("clustering", "all", config)
-    sample = X.loc[result["row_ids"]]
-
-    # Prepare the data for evaluation
-    processed = result["preprocessor"].transform(sample)
-
-    # Calculate clustering metrics
-    metrics = evaluate_clusters(
-        processed,
-        result["labels"],
-        algorithm,
-        configuration="baseline",
-        sample_id="common_sample"
-    )
-        # Find the clustering sample file
-    sample_path = (
-        PROJECT_ROOT
-        / config["paths"]["outputs"]
-        / "clustering"
-        / "sample_indices.csv"
+    config = load_config_for_tasks(
+        ["clustering"], path=config_path
     )
 
-    # Identify the exact sample used
-    sample_hash = hashlib.sha256(
-        sample_path.read_bytes()
-    ).hexdigest()
-
-    # Prepare the experiment record
-    record = {
-        "experiment_id": (
-            f"clustering:{algorithm}:baseline:"
-            "original:cluster_sample:common_sample"
-        ),
-        "task": "clustering",
-        "model": algorithm,
-        "configuration": "baseline",
-        "representation": "original",
-        "preprocessing": "schema_v1:scaled:dense",
-        "parameters": result["model"].get_params(),
-        "evaluation_split": "cluster_sample",
-        "metrics": metrics,
-        "training_time": result["fit_seconds"],
-        "split_hash": sample_hash,
-        "seed": config["project"]["random_state"],
-        "sample_id": "common_sample",
-    }
-        # Find the saved results
-    results_path = (
-        PROJECT_ROOT
-        / config["paths"]["outputs"]
-        / "clustering"
-        / "results.csv"
+    output_dir = (
+        PROJECT_ROOT / config["paths"]["outputs"] / "clustering"
     )
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
 
-    # Read existing results
-    records = load_cluster_results(results_path)
+    # Keep temporary training and logging files separate.
+    with tempfile.TemporaryDirectory(dir=output_dir.parent) as temporary:
+        staging = Path(temporary)
+        staged_outputs = staging / "outputs"
 
-    # Check whether this experiment already exists
-    for old_record in records:
-        if old_record["experiment_id"] == record["experiment_id"]:
-            print("Experiment already exists. Keeping saved results.")
-            return
+        staged_config = {
+            **config,
+            "paths": {
+                **config["paths"],
+                "outputs": str(staged_outputs),
+            },
+        }
 
-    # Add the new result
-    records.append(record)
-        # Save all clustering results
-    # Find the assignments file
-    assignments_path = results_path.parent / "cluster_assignments.csv"
+        result = train_cluster_model(algorithm, staged_config)
 
-    # Create assignments for this algorithm
-    assignments = pd.DataFrame({
-        "row_id": result["row_ids"],
-        "algorithm": algorithm,
-        "configuration": "baseline",
-        "sample_id": "common_sample",
-        "label": result["labels"],
-    })
+        X, _ = get_task_data("clustering", "all", config)
+        sample = X.loc[result["row_ids"]]
+        processed = result["preprocessor"].transform(sample)
 
-    # Keep previous assignments
-    if assignments_path.exists():
-        old_assignments = pd.read_csv(assignments_path)
-        assignments = pd.concat(
-            [old_assignments, assignments],
-            ignore_index=True
+        metrics = evaluate_clusters(
+            processed,
+            result["labels"],
+            algorithm,
+            configuration="baseline",
+            sample_id="common_sample",
         )
 
-    # Save assignments and results
-    assignments.to_csv(assignments_path, index=False)
-    write_results("clustering", records, config)
+        staged_dir = staged_outputs / "clustering"
+        staged_dir.mkdir(parents=True, exist_ok=True)
+        staged_sample = staged_dir / "sample_indices.csv"
+
+        expected_sample = pd.DataFrame({
+            "row_id": result["row_ids"],
+            "sample_id": "common_sample",
+        })
+
+        if staged_sample.exists():
+            actual = pd.read_csv(staged_sample)
+
+            if not actual.equals(expected_sample):
+                raise ValueError(
+                    "Training sample does not match returned row IDs."
+                )
+        else:
+            expected_sample.to_csv(
+                staged_sample, index=False, lineterminator="\n"
+            )
+
+        sample_path = output_dir / "sample_indices.csv"
+
+        if sample_path.exists():
+            saved_sample = pd.read_csv(sample_path)
+
+            if not saved_sample.equals(expected_sample):
+                raise ValueError(
+                    "Clustering sample identity conflicts with saved sample."
+                )
+
+            shutil.copy2(sample_path, staged_sample)
+
+        sample_hash = hashlib.sha256(
+            staged_sample.read_bytes()
+        ).hexdigest()
+
+        record = {
+            "experiment_id": (
+                f"clustering:{algorithm}:baseline:"
+                "original:cluster_sample:common_sample"
+            ),
+            "task": "clustering",
+            "model": algorithm,
+            "configuration": "baseline",
+            "representation": "original",
+            "preprocessing": "schema_v1:scaled:dense",
+            "parameters": result["model"].get_params(),
+            "evaluation_split": "cluster_sample",
+            "metrics": metrics,
+            "training_time": result["fit_seconds"],
+            "split_hash": sample_hash,
+            "seed": config["project"]["random_state"],
+            "sample_id": "common_sample",
+        }
+
+        records = load_cluster_results(output_dir / "results.csv")
+
+        matches = [
+            r for r in records
+            if r["experiment_id"] == record["experiment_id"]
+        ]
+
+        if len(matches) > 1:
+            raise ValueError("Duplicate clustering experiment ID.")
+
+        if matches:
+            if (
+                not sample_path.exists()
+                or not _cluster_evidence_matches(matches[0], record)
+            ):
+                raise ValueError(
+                    "Reproduced clustering results conflict with saved evidence."
+                )
+
+            print("Experiment verified. Keeping saved results.")
+            return
+
+        records.append(record)
+
+        assignments_path = output_dir / "cluster_assignments.csv"
+
+        assignments = pd.DataFrame({
+            "row_id": result["row_ids"],
+            "algorithm": algorithm,
+            "configuration": "baseline",
+            "sample_id": "common_sample",
+            "label": result["labels"],
+        })
+
+        if assignments_path.exists():
+            old = pd.read_csv(assignments_path)
+
+            same = (
+                (old["algorithm"] == algorithm)
+                & (old["configuration"] == "baseline")
+                & (old["sample_id"] == "common_sample")
+            )
+
+            if same.any():
+                raise ValueError(
+                    "Assignments exist without a matching result record."
+                )
+
+            assignments = pd.concat(
+                [old, assignments], ignore_index=True
+            )
+
+        # Validate and save temporary files first.
+        write_results("clustering", records, staged_config)
+
+        staged_assignments = staged_dir / "cluster_assignments.csv"
+
+        assignments.to_csv(
+            staged_assignments,
+            index=False,
+            lineterminator="\n",
+        )
+
+        output_dir.mkdir(parents=True, exist_ok=True)
+
+        files = [
+            (staged_dir / "results.csv", output_dir / "results.csv"),
+            (staged_assignments, assignments_path),
+        ]
+
+        if not sample_path.exists():
+            files.append((staged_sample, sample_path))
+
+        _publish_cluster_files(files, staging)
+
     print(f"{algorithm} completed.")
     print("Silhouette score:", metrics["silhouette"])
     print("Davies-Bouldin index:", metrics["davies_bouldin"])
 
+    
 # Display saved baseline results
 # Display results using the shared comparison function
 def run_compare(config_path, task):
