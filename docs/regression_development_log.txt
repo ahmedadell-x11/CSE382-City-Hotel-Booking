@@ -1,7 +1,7 @@
 CSE382 - CITY HOTEL BOOKING DEMAND
 REGRESSION REQUIREMENTS TRACKER AND DEVELOPMENT LOG
 Owner: Ahmed Mokhtar Zahed | Branch: mokhtar/regression
-Snapshot: 2026-12-17, Cairo | Version 1.4
+Snapshot: 2026-12-17, Cairo | Version 1.5
 Repository: https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking
 Recommended repository path: docs/regression_development_log.txt
 
@@ -18,14 +18,15 @@ Sources: CSE382_Project_Description_Milestones(1).pdf, sections 6, 7, 9, 11-13, 
 1. CURRENT CHECKPOINT
 =====================
 M1 regression implementation and report completed and integrated in earlier history.
-M2 internal tasks completed: 12/22 (54.55%). M2.12 PCA coordination, experimental evidence review and integration complete.
-Latest verified published personal HEAD before this tracker update: 4178d31f15d923c8b7520c124becd131f2c8013c. Personal branch mokhtar/regression synchronized with origin/mokhtar/regression (0/0 divergence), clean working tree.
-Latest fetched origin/develop: b0801c1, Merge pull request #12 from mohammed/evaluation-pca-lda. Contributor commit 9cca083 verified as an ancestor of develop.
-M2.12 evidence: 16 dimensionality-reduction result records covering Ridge original/PCA and Logistic Regression original/PCA/LDA baseline and tuned configurations; 3 reduced-model tuning searches; 30 complete candidates and 150 numerical fold scores checked against persisted records.
-Independent combined integration: 695 passed, 5 skipped, 265 warnings, zero failures, 48.73 seconds in actual working tree.
-All 28 protected regression artifacts verified unchanged in merged Git tree. No protected regression source, tests, outputs or development tracker changed by the reviewed contributor merge.
-Final test remains locked; no selection.json created or model-selection freeze performed. Fitted-artifact eligibility and final-selection readiness remain future work.
-Next: M2.13 model-selection eligibility, fitted-artifact safeguards and freeze preparation. Do not freeze selection before eligibility requirements are satisfied.
+M2 internal tasks completed: 13/22 (59.09%). M2.13 regression model-selection readiness validator implemented, tested and published; no model selection frozen.
+Latest verified published personal HEAD before this tracker update: 3436719, feat(regression): validate model selection readiness without fitting. Personal branch mokhtar/regression matches origin/mokhtar/regression (0/0 divergence), working tree clean.
+Latest separately verified origin/develop integration: b0801c1, shared PR #12. No claim of subsequent develop synchronization.
+M2.13 added scripts/check_regression_selection_readiness.py and tests/test_regression_selection_readiness.py; 351 inserted lines, no existing tracked files modified by the implementation commit.
+Readiness result: final-test lock enabled, regression selection.json absent, tuned PCA verified, seven eligible regression configurations: six original-feature baseline/tuned models and tuned Ridge PCA.
+All 28 saved regression/reduction result records successfully reconstructed and cloned without fitting; 14 distinct development configurations checked. Five automated readiness safety tests passed.
+Full integrated test suite: 700 passed, 5 skipped, 265 warnings in 49.43 seconds. All 28 protected regression outputs passed SHA256/length checks before and after the full suite against M2_11_PostVisualization_Checkpoint.json.
+No fitted final model, selection.json, final-test evaluation, or final refitting performed. Readiness means eligible evidence and unfitted reconstruction checks passed; it is not final-model authorization or final artifact validation.
+Next: M2.14 supervised selection/refit workflow planning, including explicit authorization, reproducible final fitting and artifact safeguards while preserving final-test protection.
 
 2. OFFICIAL REQUIREMENTS TRACEABILITY
 ====================================
@@ -232,6 +233,21 @@ Git publication: contributor evidence integrated to mokhtar/regression as 4178d3
 Limitations: saved experiment consistency verified but numerical model training not independently rerun; observed runtimes are run-specific; tuned original classification control not present in reduction evidence; fitted-artifact eligibility is pending. No final test access, frozen winner, deployed model or final predictive conclusion claimed.
 Official requirements traceability: PCA-related experimental evidence strengthened; existing requirement statuses retained until follow-up acceptance review.
 
+M2.13 COMPLETION RECORD (2026-12-17)
+=================================
+Task: regression model-selection eligibility and non-mutating reconstruction readiness.
+Implementation files: scripts/check_regression_selection_readiness.py (195 lines) and tests/test_regression_selection_readiness.py (156 lines).
+Published commit: 3436719, feat(regression): validate model selection readiness without fitting. Push succeeded; fresh fetch and local/remote HEAD equality verified; divergence 0/0; working tree clean.
+Selection safeguards: require final_test_locked=True and absence of outputs/regression/selection.json; verify required development pairs and comparable reduced tuning evidence by reusing src/evaluation/comparison.py validators; reject inconsistent CV/validation parameters, invalid metrics and unsupported estimator parameters.
+Pipeline reconstruction: six ordinary configurations use original regression construction; eligible tuned Ridge PCA uses the existing reduction pipeline. Pipeline cloning checks do not fit estimators.
+Pre-implementation audit: 28 saved rows, 14 development configurations, all reconstructed without fitting; final test not accessed and selection not frozen.
+Readiness output: ready=true, selection_frozen=false, verified_reductions=['pca'], eligible_count=7. This is a preselection validation, not an executed freeze or proof of fitted-artifact availability.
+Automated targeted tests: five passed, including successful non-mutating execution and rejection of unlocked final test, existing selection marker, incomplete configurations and invalid estimator parameters. Final post-cleanup targeted run: 5 passed in 2.24 seconds.
+Full suite before final unused-import cleanup: 700 passed, 5 skipped, 265 warnings in 49.43 seconds; zero failed. Final unused-import removal followed by passing targeted tests and successful readiness execution. No claim of another complete full-suite run after cleanup.
+Integrity: previous M2.11 checksum manifest used for 28 protected regression outputs; all file sizes and SHA256 digests matched both before and after full-suite execution. No official outputs modified.
+Limitations: no final test evaluation, frozen selection, model refitting or serialized final model. Numerical experiments were not retrained. Reconstructibility confirms compatible unfitted configurations, not successful final training, deployment or validation of fitted artifacts.
+Future work: coordinate final selection authorization and fitting workflow with shared evaluation owners, maintain selection immutability and final-test isolation, then test artifacts and inference through later tasks.
+
 10. KNOWN LIMITATIONS AND RESOLUTIONS
 ====================================
 - M1 independent review prompted freeze guard and documentation correction; M2 independent review not complete.
@@ -254,4 +270,5 @@ CHANGE LOG
 2026-12-16 | v1.2 | DOC01 published; M2.10 A-F verified and published. R11/R12/R15/R19/R20 evidence strengthened. Historical identifiers/counts not supported by available evidence marked unverified or removed; exact-byte integrity rule clarified.
 2026-12-16 | v1.3 | v1.2 publication and S03 closure recorded; M2.11 completion, successful push and fresh remote verification recorded. R11/R12/R19/R20/R21 evidence strengthened; no final selection or final-test claim.
 2026-12-17 | v1.4 | M2.12 complete: PCA/LDA experimental evidence, search verification, 695 passing integrated tests, 28 protected outputs, personal merge 4178d31 and shared PR #12 merge b0801c1 recorded. M2.13 eligibility and selection-freeze preparation next.
-NEXT ENTRY: M2.13 completion.
+2026-12-17 | v1.5 | M2.13 completed: non-mutating regression selection-readiness validator and five safety tests published at 3436719; 700 passing full-suite tests and 28 protected outputs verified. Seven configurations eligible; selection and final test remain untouched.
+NEXT ENTRY: M2.14 completion.
