@@ -1346,3 +1346,115 @@ def test_supervised_candidate_score_evidence(logger_config, search_record, field
         search_record["best_cv_score"] = value
     with pytest.raises(ValueError, match="fold scores|finite numbers"):
         write_search_results("regression", [search_record], logger_config)
+
+
+@pytest.mark.parametrize(
+    "scope,sample",
+    [
+        ("cluster_sample", "common_sample"),
+        ("cluster_full", "full_data")
+    ]
+)
+def test_adjusted_clustering_preprocessing(
+    logger_config, result_record, tmp_path, scope, sample
+):
+    result_record.update(
+        task="clustering",
+        model="kmeans",
+        evaluation_split=scope,
+        sample_id=sample,
+        split_hash="b" * 64,
+        parameters={"n_clusters": 2},
+        metrics={
+            "silhouette": 0.8,
+            "davies_bouldin": 0.2,
+            "n_clusters": 2,
+            "cluster_sizes": {"0": 5, "1": 5}
+        },
+        experiment_id=(
+            f"clustering:kmeans:baseline:original:{scope}:{sample}"
+        )
+    )
+
+    path = tmp_path / "clustering" / "results.csv"
+
+    for identifier in (
+        "schema_v1:scaled:dense",
+        "schema_v1:adjusted:dense"
+    ):
+        result_record["preprocessing"] = identifier
+        write_results("clustering", [result_record], logger_config)
+
+        with path.open(encoding="utf-8", newline="") as file:
+            row = next(csv.DictReader(file))
+
+        assert row["preprocessing"] == identifier
+
+    original_bytes = path.read_bytes()
+
+    for identifier in (
+        "schema_v1:adjusted:sparse",
+        "schema_v2:adjusted:dense"
+    ):
+        result_record["preprocessing"] = identifier
+
+        with pytest.raises(
+            ValueError, match="Invalid preprocessing identifier"
+        ):
+            write_results(
+                "clustering", [result_record], logger_config
+            )
+
+        assert path.read_bytes() == original_bytes
+
+
+@pytest.mark.parametrize(
+    "task",
+    ["regression", "classification", "dimensionality_reduction"]
+)
+def test_adjusted_preprocessing_rejected_for_other_tasks(
+    logger_config, result_record, tmp_path, task
+):
+    result_record["task"] = task
+
+    if task == "classification":
+        result_record.update(
+            model="logistic_regression",
+            parameters={"C": 1.0},
+            metrics={
+                "accuracy": 0.8,
+                "precision": 0.75,
+                "recall": 0.75,
+                "f1": 0.75,
+                "roc_auc": 0.85,
+                "pr_auc": 0.8,
+                "confusion_matrix": [[5, 1], [1, 3]]
+            }
+        )
+
+    if task == "dimensionality_reduction":
+        result_record["representation"] = "pca"
+
+    result_record["experiment_id"] = ":".join([
+        task,
+        result_record["model"],
+        result_record["configuration"],
+        result_record["representation"],
+        result_record["evaluation_split"],
+        result_record["sample_id"]
+    ])
+
+    # Confirm the existing identifier remains valid.
+    write_results(task, [result_record], logger_config)
+
+    path = tmp_path / task / "results.csv"
+    original_bytes = path.read_bytes()
+
+    result_record["preprocessing"] = "schema_v1:adjusted:dense"
+
+    with pytest.raises(
+        ValueError, match="Invalid preprocessing identifier"
+    ):
+        write_results(task, [result_record], logger_config)
+
+    assert path.read_bytes() == original_bytes
