@@ -1,7 +1,7 @@
 CSE382 - CITY HOTEL BOOKING DEMAND
 REGRESSION REQUIREMENTS TRACKER AND DEVELOPMENT LOG
 Owner: Ahmed Mokhtar Zahed | Branch: mokhtar/regression
-Snapshot: 2026-12-17, Cairo | Version 1.5
+Snapshot: 2026-12-17, Cairo | Version 1.6
 Repository: https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking
 Recommended repository path: docs/regression_development_log.txt
 
@@ -18,15 +18,15 @@ Sources: CSE382_Project_Description_Milestones(1).pdf, sections 6, 7, 9, 11-13, 
 1. CURRENT CHECKPOINT
 =====================
 M1 regression implementation and report completed and integrated in earlier history.
-M2 internal tasks completed: 13/22 (59.09%). M2.13 regression model-selection readiness validator implemented, tested and published; no model selection frozen.
-Latest verified published personal HEAD before this tracker update: 3436719, feat(regression): validate model selection readiness without fitting. Personal branch mokhtar/regression matches origin/mokhtar/regression (0/0 divergence), working tree clean.
+M2 internal tasks completed: 14/22 (63.64%). M2.14 guarded regression finalization, evidence integrity, synthetic fitting and artifact persistence implemented and locally verified. No official model selection frozen.
+Latest locally committed personal HEAD before this tracker update: 6688673, Add guarded regression finalization and evidence integrity. Remote publication and post-push verification pending at this checkpoint; do not infer remote equality.
 Latest separately verified origin/develop integration: b0801c1, shared PR #12. No claim of subsequent develop synchronization.
-M2.13 added scripts/check_regression_selection_readiness.py and tests/test_regression_selection_readiness.py; 351 inserted lines, no existing tracked files modified by the implementation commit.
-Readiness result: final-test lock enabled, regression selection.json absent, tuned PCA verified, seven eligible regression configurations: six original-feature baseline/tuned models and tuned Ridge PCA.
-All 28 saved regression/reduction result records successfully reconstructed and cloned without fitting; 14 distinct development configurations checked. Five automated readiness safety tests passed.
-Full integrated test suite: 700 passed, 5 skipped, 265 warnings in 49.43 seconds. All 28 protected regression outputs passed SHA256/length checks before and after the full suite against M2_11_PostVisualization_Checkpoint.json.
-No fitted final model, selection.json, final-test evaluation, or final refitting performed. Readiness means eligible evidence and unfitted reconstruction checks passed; it is not final-model authorization or final artifact validation.
-Next: M2.14 supervised selection/refit workflow planning, including explicit authorization, reproducible final fitting and artifact safeguards while preserving final-test protection.
+M2.14 implementation: src/regression/finalization.py and tests/test_regression_finalization.py; commit 6688673, 2 new files, 1448 insertions. Existing shared selection and regression training guards retained.
+Safeguards: selected-pipeline reconstruction; canonical frozen-selection verification; SHA256 manifest covering four development evidence files and selection.json; explicit final-fitting authorization; required evidence verification before train_validation fitting; final-test lock retained; exclusive joblib artifact publication; temporary-file cleanup; reload/prediction consistency checks.
+Automated evidence: 38 dedicated finalization tests passed in 3.17 seconds; full suite 738 passed, 5 skipped, 265 warnings in 60.32 seconds, zero failures.
+All 28 protected regression outputs passed length/SHA256 verification against M2_11_PostVisualization_Checkpoint.json. Official selection.json, evidence_manifest.json and final_pipeline.joblib absent. No actual final fitting, final-test access or evaluation performed.
+Limitations: fitting and persistence exercised with synthetic data only; no live ADR inference or final model artifact yet. Manifest is a consistency checkpoint, not a signature, and freezing selection plus manifest is not a crash-atomic multi-file transaction. Hardcoded evidence source paths follow the current project layout.
+Next: publish and verify M2.14 commits; later coordinate authorized selection freeze, actual fitting, one-time final test evaluation, and end-to-end inference.
 
 2. OFFICIAL REQUIREMENTS TRACEABILITY
 ====================================
@@ -248,6 +248,20 @@ Integrity: previous M2.11 checksum manifest used for 28 protected regression out
 Limitations: no final test evaluation, frozen selection, model refitting or serialized final model. Numerical experiments were not retrained. Reconstructibility confirms compatible unfitted configurations, not successful final training, deployment or validation of fitted artifacts.
 Future work: coordinate final selection authorization and fitting workflow with shared evaluation owners, maintain selection immutability and final-test isolation, then test artifacts and inference through later tasks.
 
+M2.14 COMPLETION RECORD (2026-12-17)
+=================================
+Task: guarded regression finalization and reproducible fitted-artifact workflow implementation; real final fitting and test evaluation deferred.
+Implementation commit: 6688673, Add guarded regression finalization and evidence integrity; two new files, 1448 insertions.
+Implementation: src/regression/finalization.py. Automated tests: tests/test_regression_finalization.py.
+Selection: build_selected_pipeline reconstructs original and eligible tuned Ridge PCA configurations; verify_frozen_selection compares the canonical frozen choice to development evidence. Shared freeze_selection remains authoritative.
+Evidence: freeze_regression_with_manifest writes SHA256 fingerprints for regression/results.csv, regression/search_results.json, dimensionality_reduction/results.csv and dimensionality_reduction/search_results.json, plus the frozen selection. Final fitting requires both selection verification and manifest verification.
+Final fitting: authorized train_validation-only fit, whole-pipeline joblib save/reload, prediction consistency checks, exclusive destination publication, and failure cleanup. Synthetic tests confirm these behaviors without accessing actual H2 data.
+Validation: 38 finalization tests passed in 3.17 seconds. Full suite: 738 passed, 5 skipped, 265 warnings in 60.32 seconds; zero failures. Protected regression outputs: 28/28 exact lengths and SHA256 digests verified.
+Official finalization files absent: outputs/regression/selection.json, outputs/regression/evidence_manifest.json and artifacts/regression/final_pipeline.joblib. Final-test lock enabled; final test not evaluated.
+Limitations: no real final trained model or live ADR inference; source evidence and manifest are not cryptographically signed; interrupted multi-file freezing fails closed and requires manual investigation. Current evidence source paths assume canonical outputs locations.
+Git: implementation committed locally as 6688673. Remote push/fetch verification pending at the time of this log update.
+Requirements: R10/R15/R17/R19/R21 implementation evidence strengthened; R16 and actual fitted-model/inference deliverables remain pending.
+
 10. KNOWN LIMITATIONS AND RESOLUTIONS
 ====================================
 - M1 independent review prompted freeze guard and documentation correction; M2 independent review not complete.
@@ -271,4 +285,5 @@ CHANGE LOG
 2026-12-16 | v1.3 | v1.2 publication and S03 closure recorded; M2.11 completion, successful push and fresh remote verification recorded. R11/R12/R19/R20/R21 evidence strengthened; no final selection or final-test claim.
 2026-12-17 | v1.4 | M2.12 complete: PCA/LDA experimental evidence, search verification, 695 passing integrated tests, 28 protected outputs, personal merge 4178d31 and shared PR #12 merge b0801c1 recorded. M2.13 eligibility and selection-freeze preparation next.
 2026-12-17 | v1.5 | M2.13 completed: non-mutating regression selection-readiness validator and five safety tests published at 3436719; 700 passing full-suite tests and 28 protected outputs verified. Seven configurations eligible; selection and final test remain untouched.
-NEXT ENTRY: M2.14 completion.
+2026-12-17 | v1.6 | M2.14 implementation committed at 6688673: guarded selection, evidence manifest, authorized final-fitting workflow and artifact persistence. 38 dedicated tests and 738 full-suite tests passed; 28 protected outputs verified. Actual selection, fitting and final test deferred. Publication verification pending.
+NEXT ENTRY: M2.15 completion.
