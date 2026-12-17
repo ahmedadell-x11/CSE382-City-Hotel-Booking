@@ -42,7 +42,8 @@ def run_baselines(config: dict) -> list[dict]:
     # Prepare the common sample once for all algorithms.
     X, X_transformed, preprocessor = prepare_data(
         config,
-        full_data=False
+        full_data=False,
+        adjusted=True
     )
 
     output_dir = (
@@ -97,7 +98,7 @@ def run_baselines(config: dict) -> list[dict]:
             "model": algorithm,
             "configuration": configuration,
             "representation": "original",
-            "preprocessing": "schema_v1:scaled:dense",
+            "preprocessing": "schema_v1:adjusted:dense",
             "parameters": model.get_params(),
             "evaluation_split": "cluster_sample",
             "metrics": metrics,

@@ -1,4 +1,4 @@
-﻿"""Supplementary clustering stability investigation."""
+"""Supplementary clustering stability investigation."""
 
 import argparse
 import hashlib
@@ -301,7 +301,7 @@ def run(config, output_dir):
 
                     verify_reference(
                         labels,
-                        official / "hierarchical_cosine_assignments.csv"
+                        official / "original_methodology" / "hierarchical_cosine_assignments.csv"
                     )
 
             shared, ari, matching = compare_partitions(

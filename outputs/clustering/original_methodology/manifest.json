@@ -1,0 +1,19 @@
+{
+  "files": {
+    ".gitattributes": "301186887e52926cea22168f761922005d28ed81151a5f38ad7dd52266edc2c2",
+    "cluster_assignments.csv": "f77bcca0b8f99bba40539c3701c83b8a833250268a9e272adbb6955ffc210e7a",
+    "cluster_profiles.csv": "37019b832c4c11e539eefee083bd1af0fe95d7fb3cff2bd6a9a9d9a0a69e4a89",
+    "clusters_2d.png": "8098f378c00fa2e080d28ec636dd6f0ecf7116300cd7e02ea4a499d465ee45d7",
+    "comparison_summary.csv": "195f950e4d6f5f2c75675e24f23b2ccf18991425ed6be417910074edcdc54168",
+    "dendrogram.png": "ec38297f235b7f94d3a6ab2c65df2e6e05a883ab3a48d94f9d79a7ab9571684b",
+    "full_kmeans_summary.json": "5b936b4fb7fd77fe72cb1c4d15d1496d36250feb738880a43ad3fc763473e756",
+    "hierarchical_cosine_assignments.csv": "cfeea722af5b02c9e97066a1e0b9504561a273d3b1f2d8ad9b5f41ad7247dc80",
+    "hierarchical_cosine_profiles.csv": "811baf4bf01c29c52ef46d60cfd3a9c69974c8e7ddd8e3adcf4fdcb28ee430b2",
+    "hierarchical_cosine_search.json": "e38c1e50b3bcdc58446919083d15691bbea09e975ff2f37c534236382f7d5d71",
+    "results.csv": "1b088cdccddfbf0714eb300890e18f9676824f41d7434a715680daa9d7a9436b",
+    "sample_indices.csv": "27999229766a75c1d0a9c99b8626b942acf7c2b237c1cda3e6a51712070c7fa9",
+    "search_results.json": "262df3a5833003dcb1593a6cc25a73ddc6a8167cdc0935ad5a0844879934842e"
+  },
+  "methodology": "original_standardized",
+  "source_revision": "b5ed7d9"
+}

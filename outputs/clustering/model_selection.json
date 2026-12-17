@@ -1,0 +1,85 @@
+{
+  "preprocessing": "schema_v1:adjusted:dense",
+  "sample_hash": "27999229766a75c1d0a9c99b8626b942acf7c2b237c1cda3e6a51712070c7fa9",
+  "search_results_canonical_sha256": "e2df923320a04532bf03f3ace2bf649dde541c438d6575ddf43a284a56efc347",
+  "selections": [
+    {
+      "algorithm": "agglomerative",
+      "sample_hash": "27999229766a75c1d0a9c99b8626b942acf7c2b237c1cda3e6a51712070c7fa9",
+      "search_winner_parameters": {
+        "linkage": "complete",
+        "metric": "manhattan",
+        "n_clusters": 2
+      },
+      "search_winner_silhouette": 0.31436189658203323,
+      "selected_metrics": {
+        "cluster_sizes": {
+          "0": 4549,
+          "1": 451
+        },
+        "davies_bouldin": 1.5661355022576549,
+        "n_clusters": 2,
+        "silhouette": 0.2572069551900566
+      },
+      "selected_parameters": {
+        "linkage": "ward",
+        "metric": "euclidean",
+        "n_clusters": 2
+      },
+      "selection_policy": "approved_stability_supported"
+    },
+    {
+      "algorithm": "gmm",
+      "sample_hash": "27999229766a75c1d0a9c99b8626b942acf7c2b237c1cda3e6a51712070c7fa9",
+      "search_winner_parameters": {
+        "covariance_type": "tied",
+        "n_components": 2,
+        "reg_covar": 0.0001
+      },
+      "search_winner_silhouette": 0.16450407846272852,
+      "selected_metrics": {
+        "cluster_sizes": {
+          "0": 1026,
+          "1": 3974
+        },
+        "davies_bouldin": 2.2249129096991447,
+        "n_clusters": 2,
+        "silhouette": 0.16450407846272852
+      },
+      "selected_parameters": {
+        "covariance_type": "tied",
+        "n_components": 2,
+        "reg_covar": 0.0001
+      },
+      "selection_policy": "maximum_accepted_silhouette"
+    },
+    {
+      "algorithm": "kmeans",
+      "sample_hash": "27999229766a75c1d0a9c99b8626b942acf7c2b237c1cda3e6a51712070c7fa9",
+      "search_winner_parameters": {
+        "init": "random",
+        "n_clusters": 5,
+        "n_init": 10
+      },
+      "search_winner_silhouette": 0.15155297157506084,
+      "selected_metrics": {
+        "cluster_sizes": {
+          "0": 589,
+          "1": 445,
+          "2": 2345,
+          "3": 766,
+          "4": 855
+        },
+        "davies_bouldin": 1.7863792146222521,
+        "n_clusters": 5,
+        "silhouette": 0.15155297157506084
+      },
+      "selected_parameters": {
+        "init": "random",
+        "n_clusters": 5,
+        "n_init": 10
+      },
+      "selection_policy": "maximum_accepted_silhouette"
+    }
+  ]
+}

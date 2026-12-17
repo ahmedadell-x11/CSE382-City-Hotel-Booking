@@ -426,15 +426,28 @@ def run_experiments(config: dict) -> list[dict]:
 
 
 def main():
-    """Run a selected task from the command line."""
+    """Execute and persist controlled development experiments."""
 
     import argparse
 
-    parser = argparse.ArgumentParser()
+    from src.features.persistence import (
+        run_and_persist_baselines,
+    )
+
+    parser = argparse.ArgumentParser(
+        description=(
+            "Run controlled dimensionality reduction "
+            "baseline experiments."
+        )
+    )
 
     parser.add_argument(
         "--task",
-        choices=["regression", "classification", "all"],
+        choices=[
+            "regression",
+            "classification",
+            "all",
+        ],
         required=True,
     )
 
@@ -450,10 +463,11 @@ def main():
         tasks + ["dimensionality_reduction"]
     )
 
-    records = (
-        run_experiments(config)
-        if args.task == "all"
-        else run_task_experiments(args.task, config)
+    records = run_and_persist_baselines(
+        tasks,
+        config,
+        runner=run_task_experiments,
+        representations=EXPERIMENTS,
     )
 
     print("\nEXPERIMENT RESULTS")
@@ -471,10 +485,31 @@ def main():
 
             if isinstance(value, float):
                 print(f"  {name}: {value:.6f}")
+
             else:
                 print(f"  {name}: {value}")
 
+        print(
+            f"  training_time: "
+            f"{record['training_time']:.6f} seconds"
+        )
+
         print("-" * 65)
+
+    output = (
+        PROJECT_ROOT
+        / config["paths"]["outputs"]
+        / "dimensionality_reduction"
+        / "results.csv"
+    )
+
+    print(f"\nSaved {len(records)} new experiment records.")
+    print(f"Results file: {output}")
+    print("Final test partition remains locked.")
+
+
+if __name__ == "__main__":
+    main()
 
 
 if __name__ == "__main__":

@@ -1,4 +1,10 @@
-﻿# Supplementary Clustering Investigation
+# Supplementary Clustering Investigation
+
+> Historical investigation record: this section preserves the supplementary
+> evidence produced before the final methodology decision. The approved adjusted
+> preprocessing and Ward-Euclidean selection are documented in `clustering.md`.
+
+
 
 Author: Omar Medhat Hamdy
 
