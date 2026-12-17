@@ -25,7 +25,28 @@ def evidence_hashes():
     }
 
 
+
+def _simulate_unfrozen_selection(monkeypatch):
+    """Simulate the pre-freeze state without modifying real files."""
+    original_exists = Path.exists
+
+    selection_path = (
+        readiness.PROJECT_ROOT
+        / "outputs"
+        / "regression"
+        / "selection.json"
+    ).resolve()
+
+    def simulated_exists(candidate):
+        if candidate.resolve() == selection_path:
+            return False
+        return original_exists(candidate)
+
+    monkeypatch.setattr(Path, "exists", simulated_exists)
+
+
 def test_real_regression_readiness_is_non_mutating(monkeypatch):
+    _simulate_unfrozen_selection(monkeypatch)
     before = evidence_hashes()
 
     selection = Path("outputs/regression/selection.json")
@@ -93,6 +114,7 @@ def test_readiness_rejects_existing_selection(
 
 
 def test_readiness_rejects_missing_required_configuration(monkeypatch):
+    _simulate_unfrozen_selection(monkeypatch)
     original = readiness._validate_development_pairs
 
     def incomplete_pairs(rows):
@@ -122,6 +144,7 @@ def test_readiness_rejects_missing_required_configuration(monkeypatch):
 
 
 def test_readiness_rejects_invalid_saved_parameters(monkeypatch):
+    _simulate_unfrozen_selection(monkeypatch)
     original = readiness._validate_development_pairs
 
     def corrupted_pairs(rows):
