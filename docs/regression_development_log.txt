@@ -1,7 +1,7 @@
 CSE382 - CITY HOTEL BOOKING DEMAND
 REGRESSION REQUIREMENTS TRACKER AND DEVELOPMENT LOG
 Owner: Ahmed Mokhtar Zahed | Branch: mokhtar/regression
-Snapshot: 2026-12-16, Cairo | Version 1.3
+Snapshot: 2026-12-17, Cairo | Version 1.4
 Repository: https://github.com/ahmedadell-x11/CSE382-City-Hotel-Booking
 Recommended repository path: docs/regression_development_log.txt
 
@@ -18,12 +18,14 @@ Sources: CSE382_Project_Description_Milestones(1).pdf, sections 6, 7, 9, 11-13, 
 1. CURRENT CHECKPOINT
 =====================
 M1 regression implementation and report completed and integrated in earlier history.
-M2 internal tasks completed: 11/22 (50%). M2.11 A-F implementation, push and fresh remote verification complete; this consolidated tracker publication remains pending.
-Latest verified published personal HEAD: 3ea2d4aaff512bb059d79aed32ed05da875387f6 (before this tracker update). Direct remote query confirmed the same SHA; subsequent fetch succeeded. Last local divergence check: personal 0/0, develop 15/0; working tree clean before tracker replacement.
-Latest successfully fetched origin/develop: b5ed7d99b629c7932426c0fe38438859a867754e; Mohammed's personal branch advanced from 5ce1d28 to d0fc9cbbf3c8797850bd0485600482fdf567cb4f, confirmed by direct remote query and fetch. Do not merge personal branches directly.
-M2.S02 and M2.S03: COMPLETE, including successful push and fresh fetch.
-All 28 regression output files verified; 21 historical files unchanged and seven new figures generated, reproduced, visually inspected and backed up. Final test locked; selection.json absent at last check. No official final-test results yet.
-Next: publish this consolidated tracker, then M2.12 PCA coordination and review.
+M2 internal tasks completed: 12/22 (54.55%). M2.12 PCA coordination, experimental evidence review and integration complete.
+Latest verified published personal HEAD before this tracker update: 4178d31f15d923c8b7520c124becd131f2c8013c. Personal branch mokhtar/regression synchronized with origin/mokhtar/regression (0/0 divergence), clean working tree.
+Latest fetched origin/develop: b0801c1, Merge pull request #12 from mohammed/evaluation-pca-lda. Contributor commit 9cca083 verified as an ancestor of develop.
+M2.12 evidence: 16 dimensionality-reduction result records covering Ridge original/PCA and Logistic Regression original/PCA/LDA baseline and tuned configurations; 3 reduced-model tuning searches; 30 complete candidates and 150 numerical fold scores checked against persisted records.
+Independent combined integration: 695 passed, 5 skipped, 265 warnings, zero failures, 48.73 seconds in actual working tree.
+All 28 protected regression artifacts verified unchanged in merged Git tree. No protected regression source, tests, outputs or development tracker changed by the reviewed contributor merge.
+Final test remains locked; no selection.json created or model-selection freeze performed. Fitted-artifact eligibility and final-selection readiness remain future work.
+Next: M2.13 model-selection eligibility, fitted-artifact safeguards and freeze preparation. Do not freeze selection before eligibility requirements are satisfied.
 
 2. OFFICIAL REQUIREMENTS TRACEABILITY
 ====================================
@@ -212,6 +214,24 @@ comparison_validation_ranking.png | 3000x1650 | 138575 | 232076B15DF7867DDCA544E
 Total 1255550 bytes. DT validation gap reduced 73.98%; RF gap slightly increased despite MAE improvement; Ridge unchanged. Measured full-fit times change +30.42%, -62.45%, +97.13% respectively; exclude search time and are not repeated benchmarks. Candidate error bars are fold SD, not confidence intervals; enumeration is not convergence. Ranking remains preliminary.
 M2.11 F: Desktop M2_11_PostVisualization_Checkpoint.json, 28 entries, SHA256 FC8D85CE9C6F6BC2FE21742D7C8F2D700FE9D4FA33D4573DDD08AC8E32C6D325. Seven M2_11_ PNG backups verified; previous checkpoint preserved. Staged PNGs 7/7 exact bytes; nine additions, no attributes modification. Commit 3ea2d4aaff512bb059d79aed32ed05da875387f6 at 20:22:09 +0200, feat(regression): generate reproducible model comparison figures; 2834 insertions, zero deletions; module 1832 lines, tests 1002 lines. First push failed, second succeeded. Subsequent fetch attempts failed on port 443; cached personal 0/0, develop 15/0, clean tree. Subsequent diagnostics confirmed DNS, TCP 443 and HTTPS 200 OK; no Git proxy configuration detected. Direct git ls-remote confirmed personal SHA 3ea2d4aaff512bb059d79aed32ed05da875387f6, develop b5ed7d99b629c7932426c0fe38438859a867754e and Mohammed branch d0fc9cbbf3c8797850bd0485600482fdf567cb4f; git fetch origin then succeeded. Root cause of intermittent connectivity remains unknown. Do not recreate commit.
 
+M2.12 COMPLETION RECORD (2026-12-17)
+=================================
+Scope: supervised PCA/LDA coordination, comparable development experiments, persisted evidence and integration; not final-model selection.
+Contributor commits: b7e18ec baseline persistence; c2a4f39 reduced-model tuning; 9cca083 selection-eligibility safeguards.
+Regression integration commits: df8ec73 (PR #10 shared implementation) and 4178d31f15d923c8b7520c124becd131f2c8013c (PR #12 evidence merge). PR #12 officially merged into develop at b0801c1.
+Evidence files: outputs/dimensionality_reduction/results.csv (16 rows) and search_results.json (3 searches, 10 candidates each, 5 folds each); preliminary/regression/explained_variance.png and reduction_summary.json.
+Shared code reviewed: src/features/experiments.py, src/features/persistence.py, src/evaluation/comparison.py, scripts/run_reduced_tuning.py; classification baseline and evaluation implementation included through the contributor branch.
+Methodology: canonical split SHA256 48c94477bf56ce246d372cf80f73ec4f911017e6b7eed12bd24c53d8a1539fcd; seed 42; five canonical folds; pipeline-local reducers; validation-only supervised comparison.
+Ridge validation MAE: original dense baseline 17.034244; PCA baseline 19.440775; PCA tuned 19.440671. PCA tuned alpha=0.01, fit_intercept=True; CV MAE 19.70588173983411. PCA does not improve Ridge MAE in the reported comparison.
+Classification validation F1: original baseline 0.388278; PCA baseline 0.335530; LDA baseline 0.398778; PCA tuned 0.536745; LDA tuned 0.550052. No tuned original Logistic Regression control in these 16 records; do not claim that tuned reduction outperforms a tuned original control.
+Search evidence: three approved 10-candidate grids, 150 finite individual fold scores, consistent candidate means and best CV scores, valid winners and split hash. Search runtimes approximately 28.997 s LDA, 27.907 s PCA Logistic, 26.874 s PCA Ridge. Runtime categories are distinct and must not be conflated.
+Persistence: duplicate-execution guards, existing-record preservation, single-writer lock and atomic publication paths reviewed; associated tests included in integrated suite.
+Validation: isolated full suite 695 passed, 5 skipped, 265 warnings in 52.86 s after restoring local H2.csv to temporary review; actual merged working-tree suite 695 passed, 5 skipped, 265 warnings in 48.73 s. One trailing-whitespace-only edit applied at src/evaluation/comparison.py line 985 before commit. Zero test failures.
+Protected outputs: all 28 regression Git blob identities unchanged in proposed merge. Previous checkpoint M2_11_PostVisualization_Checkpoint.json retained; no new separate post-M2.12 checksum checkpoint generated.
+Git publication: contributor evidence integrated to mokhtar/regression as 4178d31 and pushed; personal divergence 0/0 and clean tree verified. Shared PR #12 merged into develop as b0801c1 and contributor ancestry confirmed.
+Limitations: saved experiment consistency verified but numerical model training not independently rerun; observed runtimes are run-specific; tuned original classification control not present in reduction evidence; fitted-artifact eligibility is pending. No final test access, frozen winner, deployed model or final predictive conclusion claimed.
+Official requirements traceability: PCA-related experimental evidence strengthened; existing requirement statuses retained until follow-up acceptance review.
+
 10. KNOWN LIMITATIONS AND RESOLUTIONS
 ====================================
 - M1 independent review prompted freeze guard and documentation correction; M2 independent review not complete.
@@ -221,7 +241,7 @@ M2.11 F: Desktop M2_11_PostVisualization_Checkpoint.json, 28 entries, SHA256 FC8
 - Visualization reproducibility verified in the same environment only; no cross-platform PNG identity guarantee. Publication assumes a single writer; no crash-atomic multi-file guarantee. Matplotlib/Pyparsing deprecations (264) and existing Joblib Windows CPU detection warning (1) in full suite; no dependency upgrades or suppression.
 - Extreme ADR retained, feature timing uncertain, random split not chronological validation. No claim of statistical significance or production readiness.
 - DT complete command wall time unavailable. Do not estimate as observed.
-- Original development comparison tables generated, verified and published; diagnostic figures complete, published and fresh remote verification passed. PCA, final selection/test, artifact, inference and application not yet complete. Existing results do not establish end-to-end requirement satisfaction.
+- Original development comparison tables and diagnostic figures published. PCA/LDA experimental evidence and comparative development results are now integrated and independently checked; fitted-artifact eligibility, final selection/test, inference and application remain incomplete. Existing results do not establish end-to-end requirement satisfaction.
 
 11. TRACKER UPDATE PROCEDURE
 ============================
@@ -233,4 +253,5 @@ CHANGE LOG
 2026-12-16 | v1.1 | M2.S02 closed: verified backup metadata, conflict-free merge, post-merge integrity, 472 passing full-suite tests and successful remote publication. Requirements R04/R10/R19/R21 evidence strengthened; no additional official requirement claimed complete. M2.DOC01 repository placement and commit pending.
 2026-12-16 | v1.2 | DOC01 published; M2.10 A-F verified and published. R11/R12/R15/R19/R20 evidence strengthened. Historical identifiers/counts not supported by available evidence marked unverified or removed; exact-byte integrity rule clarified.
 2026-12-16 | v1.3 | v1.2 publication and S03 closure recorded; M2.11 completion, successful push and fresh remote verification recorded. R11/R12/R19/R20/R21 evidence strengthened; no final selection or final-test claim.
-NEXT ENTRY: M2.12 completion, including v1.3 tracker publication.
+2026-12-17 | v1.4 | M2.12 complete: PCA/LDA experimental evidence, search verification, 695 passing integrated tests, 28 protected outputs, personal merge 4178d31 and shared PR #12 merge b0801c1 recorded. M2.13 eligibility and selection-freeze preparation next.
+NEXT ENTRY: M2.13 completion.
