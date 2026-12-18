@@ -430,7 +430,7 @@ def test_final_fit_saves_and_reloads_synthetic_pipeline(
     assert destination == (
         tmp_path / "artifacts"
         / "regression"
-        / "final_pipeline.joblib"
+        / "best_pipeline.joblib"
     )
 
     assert destination.is_file()
@@ -482,7 +482,7 @@ def test_final_fit_rejects_missing_frozen_selection(
     assert not (
         tmp_path / "artifacts"
         / "regression"
-        / "final_pipeline.joblib"
+        / "best_pipeline.joblib"
     ).exists()
 
 
@@ -511,7 +511,7 @@ def test_final_fit_serialization_failure_cleans_up(
 
     directory = tmp_path / "artifacts" / "regression"
 
-    assert not (directory / "final_pipeline.joblib").exists()
+    assert not (directory / "best_pipeline.joblib").exists()
     assert not list(directory.glob(".final_pipeline_*.joblib.tmp"))
 
 
@@ -539,7 +539,7 @@ def test_final_fit_reload_failure_cleans_up(
 
     directory = tmp_path / "artifacts" / "regression"
 
-    assert not (directory / "final_pipeline.joblib").exists()
+    assert not (directory / "best_pipeline.joblib").exists()
     assert not list(directory.glob(".final_pipeline_*.joblib.tmp"))
 
 
@@ -576,7 +576,7 @@ def test_final_fit_never_deletes_competing_artifact(
         monkeypatch.setattr(os, "link", original_link)
 
     directory = tmp_path / "artifacts" / "regression"
-    destination = directory / "final_pipeline.joblib"
+    destination = directory / "best_pipeline.joblib"
 
     assert destination.read_bytes() == competing_content
 
@@ -614,7 +614,7 @@ def test_final_fit_refuses_missing_manifest(
     assert not (
         tmp_path / "artifacts"
         / "regression"
-        / "final_pipeline.joblib"
+        / "best_pipeline.joblib"
     ).exists()
 
 
@@ -887,3 +887,54 @@ def test_interrupted_freeze_fails_closed(
     # The existing freeze cannot silently be repeated.
     with pytest.raises(PermissionError, match="already exists"):
         finalization.freeze_regression_with_manifest(config)
+
+
+# Cross-platform verification of the existing manifest v1 format.
+@pytest.mark.parametrize(
+    "relative_path",
+    [
+        *finalization.REGRESSION_EVIDENCE_FILES,
+        "outputs/regression/selection.json",
+    ],
+)
+@pytest.mark.parametrize("ending", ["lf", "crlf"])
+def test_frozen_manifest_accepts_newline_conversion(
+    tmp_path, monkeypatch, config, relative_path, ending
+):
+    prepare_temporary_evidence_snapshot(tmp_path, monkeypatch)
+
+    path = tmp_path / relative_path
+    original = path.read_bytes()
+    canonical = original.replace(b"\r\n", b"\n")
+
+    converted = (
+        canonical if ending == "lf"
+        else canonical.replace(b"\n", b"\r\n")
+    )
+
+    path.write_bytes(converted)
+
+    verified = finalization.verify_regression_evidence_manifest(config)
+    assert verified["task"] == "regression"
+    assert path.read_bytes() == converted
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    [
+        *finalization.REGRESSION_EVIDENCE_FILES,
+        "outputs/regression/selection.json",
+    ],
+)
+def test_frozen_manifest_rejects_content_tampering_after_crlf_conversion(
+    tmp_path, monkeypatch, config, relative_path
+):
+    prepare_temporary_evidence_snapshot(tmp_path, monkeypatch)
+
+    path = tmp_path / relative_path
+    canonical = path.read_bytes().replace(b"\r\n", b"\n")
+    converted = canonical.replace(b"\n", b"\r\n")
+    path.write_bytes(converted + b"UNAUTHORIZED_CONTENT")
+
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        finalization.verify_regression_evidence_manifest(config)

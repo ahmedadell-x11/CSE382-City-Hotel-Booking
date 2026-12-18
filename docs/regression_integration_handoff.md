@@ -1,4 +1,4 @@
-﻿# Regression Integration Handoff
+# Regression Integration Handoff
 
 ## Branch
 Regression branch: mokhtar/regression
@@ -83,3 +83,40 @@ separate integration smoke test.
 - Availability of the trained model for demonstration.
 - Integration into the final team report.
 - Final submission verification.
+
+
+## Handbook v1.1 artifact contract
+
+The application-facing regression artifact is:
+
+- `artifacts/regression/best_pipeline.joblib`
+- `artifacts/regression/metadata.json`
+
+The original `final_pipeline.joblib` is retained locally as the
+historical fitted artifact. The exported model is a byte-identical
+copy, not a new training run.
+
+To export from the existing local fitted artifact:
+
+    python -m scripts.export_regression_contract
+
+The exporter verifies the frozen regression evidence and official
+test record before publishing the new artifact and metadata.
+It refuses to overwrite existing contract files.
+
+The metadata contains the ordered feature schema, selected model,
+hyperparameters, validation/test metrics, split hash, library versions,
+source provenance and SHA-256 of the exported artifact.
+
+The training_commit field currently identifies commit a84ec9a,
+which recorded the final evaluation evidence. The exact training
+execution commit was not independently captured. Confirm this
+provenance convention with the integration reviewer.
+
+Both `.joblib` files remain local and must not be committed or
+included in the submission ZIP. The small metadata JSON can be
+versioned. Regenerate the fitted pipeline using the documented
+reproducibility procedure when no local artifact exists.
+
+Hala owns connecting the shared application loader and verifying
+artifact hash, package versions and schema before inference.

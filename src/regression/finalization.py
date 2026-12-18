@@ -287,7 +287,7 @@ def fit_and_save_selected_regression(
         PROJECT_ROOT
         / config["paths"]["artifacts"]
         / "regression"
-        / "final_pipeline.joblib"
+        / "best_pipeline.joblib"
     ).resolve()
 
     if artifact_path.exists():
@@ -398,6 +398,27 @@ def _regression_evidence_fingerprints() -> dict:
         ).hexdigest()
 
     return fingerprints
+
+
+def _matches_frozen_text_digest(path: Path, expected: str) -> bool:
+    """Accept the original SHA-256 under LF/CRLF-only conversion.
+
+    The original manifest remains authoritative. No JSON/CSV parsing,
+    whitespace trimming, key sorting or content rewriting occurs.
+    """
+    import hashlib
+
+    if not isinstance(expected, str):
+        return False
+
+    raw = path.read_bytes()
+    lf = raw.replace(b"\r\n", b"\n")
+    crlf = lf.replace(b"\n", b"\r\n")
+
+    return any(
+        hashlib.sha256(candidate).hexdigest() == expected
+        for candidate in (raw, lf, crlf)
+    )
 
 
 def _regression_manifest_path(config: dict) -> Path:
@@ -540,18 +561,24 @@ def verify_regression_evidence_manifest(config: dict) -> dict:
             "Incomplete regression evidence manifest."
         )
 
-    actual = _regression_evidence_fingerprints()
+    for relative_path in REGRESSION_EVIDENCE_FILES:
+        source = PROJECT_ROOT / relative_path
 
-    if actual != fingerprints:
-        raise ValueError(
-            "Regression development evidence checksum mismatch."
-        )
+        if not source.is_file():
+            raise FileNotFoundError(
+                f"Missing regression selection evidence: {source}"
+            )
 
-    selection_hash = hashlib.sha256(
-        selection_path.read_bytes()
-    ).hexdigest()
+        if not _matches_frozen_text_digest(
+            source, fingerprints[relative_path]
+        ):
+            raise ValueError(
+                "Regression development evidence checksum mismatch."
+            )
 
-    if selection_hash != manifest.get("selection_sha256"):
+    if not _matches_frozen_text_digest(
+        selection_path, manifest.get("selection_sha256")
+    ):
         raise ValueError(
             "Frozen regression selection checksum mismatch."
         )

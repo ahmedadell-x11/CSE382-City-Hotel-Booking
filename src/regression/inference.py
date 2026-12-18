@@ -1,4 +1,4 @@
-﻿"""Validated ADR inference for application integration."""
+"""Validated ADR inference for application integration."""
 
 from pathlib import Path
 
@@ -11,7 +11,7 @@ from src.utils.config import PROJECT_ROOT
 
 
 DEFAULT_MODEL_PATH = (
-    PROJECT_ROOT / "artifacts" / "regression" / "final_pipeline.joblib"
+    PROJECT_ROOT / "artifacts" / "regression" / "best_pipeline.joblib"
 )
 
 
