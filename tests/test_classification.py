@@ -355,20 +355,28 @@ def test_predict_cancellation_returns_class_and_probability(
 
     import numpy as np
     import pandas as pd
+    from sklearn.ensemble import RandomForestClassifier
 
     from src.classification import inference
 
     class FakePreprocessor:
         feature_names_in_ = np.array(["LeadTime"])
 
-    class FakeModel:
-        classes_ = np.array([0, 1])
-
     class FakePipeline:
-        named_steps = {
-            "preprocess": FakePreprocessor(),
-            "model": FakeModel(),
-        }
+        def __init__(self):
+            model = RandomForestClassifier(
+                class_weight="balanced",
+                max_depth=20,
+                max_features="sqrt",
+                n_estimators=100,
+                n_jobs=1,
+                random_state=42,
+            )
+            model.classes_ = np.array([0, 1])
+            self.named_steps = {
+                "preprocess": FakePreprocessor(),
+                "model": model,
+            }
 
         def predict_proba(self, X):
             return np.tile([0.4, 0.6], (len(X), 1))
@@ -382,6 +390,19 @@ def test_predict_cancellation_returns_class_and_probability(
                 "schema_version": 1,
                 "task": "classification",
                 "target": "IsCanceled",
+                "selected": {
+                    "model": "random_forest",
+                    "configuration": "tuned",
+                    "representation": "original",
+                    "params": {
+                        "class_weight": "balanced",
+                        "max_depth": 20,
+                        "max_features": "sqrt",
+                        "n_estimators": 100,
+                        "n_jobs": 1,
+                        "random_state": 42,
+                    },
+                },
                 "classes": [0, 1],
                 "decision_threshold": 0.5,
                 "feature_columns": ["LeadTime"],
@@ -411,4 +432,125 @@ def test_predict_cancellation_returns_class_and_probability(
     )
 
     assert result["prediction"] == 1
-    assert result["cancellation_probability"] == 0.6       
+    assert result["cancellation_probability"] == 0.6
+
+
+@pytest.mark.parametrize(
+    ("selected", "error_message"),
+    [
+        (
+            {
+                "model": "decision_tree",
+                "configuration": "tuned",
+                "representation": "original",
+                "params": {"random_state": 42},
+            },
+            "identity differs from selected metadata",
+        ),
+        (
+            {
+                "model": "random_forest",
+                "configuration": "tuned",
+                "representation": "original",
+                "params": {"random_state": 99},
+            },
+            "parameters differ from selected metadata",
+        ),
+    ],
+)
+def test_predict_cancellation_rejects_mismatched_artifact(
+    tmp_path,
+    monkeypatch,
+    selected,
+    error_message,
+):
+    import json
+
+    import numpy as np
+    import pandas as pd
+    from sklearn.ensemble import RandomForestClassifier
+
+    from src.classification import inference
+
+    class FakePreprocessor:
+        feature_names_in_ = np.array(["LeadTime"])
+
+    class FakePipeline:
+        def __init__(self):
+            model = RandomForestClassifier(random_state=42)
+            model.classes_ = np.array([0, 1])
+            self.named_steps = {
+                "preprocess": FakePreprocessor(),
+                "model": model,
+            }
+
+        def predict_proba(self, X):
+            return np.tile([0.4, 0.6], (len(X), 1))
+
+    model_path = tmp_path / "model.joblib"
+    model_path.write_bytes(b"fake model")
+    metadata_path = tmp_path / "metadata.json"
+    metadata_path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "task": "classification",
+                "target": "IsCanceled",
+                "selected": selected,
+                "classes": [0, 1],
+                "decision_threshold": 0.5,
+                "feature_columns": ["LeadTime"],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        inference.joblib,
+        "load",
+        lambda _path: FakePipeline(),
+    )
+    monkeypatch.setattr(
+        inference,
+        "validate_booking",
+        lambda booking, columns: pd.DataFrame(
+            [booking],
+            columns=columns,
+        ),
+    )
+
+    with pytest.raises(
+        ValueError,
+        match=error_message,
+    ):
+        inference.predict_cancellation(
+            {"LeadTime": 10},
+            model_path=model_path,
+            metadata_path=metadata_path,
+        )
+
+
+def test_second_final_test_call_is_rejected_without_reading_test_data(
+    monkeypatch,
+):
+    from src.classification import finalization
+    from src.utils.config import load_config_for_tasks
+
+    config = load_config_for_tasks(["classification"])
+
+    monkeypatch.setattr(
+        finalization,
+        "get_task_data",
+        lambda *args, **kwargs: pytest.fail(
+            "A second call must not request test data."
+        ),
+    )
+
+    with pytest.raises(
+        PermissionError,
+        match="already been evaluated",
+    ):
+        finalization.evaluate_frozen_classifier_on_test(
+            config,
+            authorized=True,
+        )

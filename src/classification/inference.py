@@ -10,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from src.app.input_validation import validate_booking
+from src.classification.models import MODEL_CLASSES
 from src.utils.config import PROJECT_ROOT
 
 
@@ -81,6 +82,47 @@ def predict_cancellation(
 
     if list(pipeline.named_steps) != ["preprocess", "model"]:
         raise ValueError("Unexpected final classification pipeline structure.")
+
+    selected = metadata.get("selected")
+    if not isinstance(selected, dict):
+        raise ValueError("Missing selected-model metadata.")
+
+    model_name = selected.get("model")
+    if model_name not in MODEL_CLASSES:
+        raise ValueError("Unsupported selected model in metadata.")
+    if selected.get("configuration") not in {"baseline", "tuned"}:
+        raise ValueError("Invalid selected configuration in metadata.")
+    if selected.get("representation") != "original":
+        raise ValueError("Unsupported selected representation in metadata.")
+
+    estimator = pipeline.named_steps["model"]
+    expected_estimator = MODEL_CLASSES[model_name]
+    if type(estimator) is not expected_estimator:
+        raise ValueError(
+            "Loaded classifier identity differs from selected metadata."
+        )
+
+    selected_parameters = selected.get("params")
+    if not isinstance(selected_parameters, dict):
+        raise ValueError("Invalid selected parameters in metadata.")
+    actual_parameters = estimator.get_params(deep=False)
+    unsupported_parameters = set(selected_parameters) - set(actual_parameters)
+    if unsupported_parameters:
+        raise ValueError(
+            "Selected metadata contains unsupported parameters: "
+            f"{sorted(unsupported_parameters)}"
+        )
+    mismatched_parameters = {
+        name: (expected, actual_parameters[name])
+        for name, expected in selected_parameters.items()
+        if actual_parameters[name] != expected
+    }
+    if mismatched_parameters:
+        raise ValueError(
+            "Loaded classifier parameters differ from selected metadata: "
+            f"{mismatched_parameters}"
+        )
+
     fitted_columns = list(pipeline.named_steps["preprocess"].feature_names_in_)
     if fitted_columns != columns:
         raise ValueError("Classifier feature schema differs from metadata.")

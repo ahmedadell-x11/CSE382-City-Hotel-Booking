@@ -33,8 +33,8 @@ def _selected_pipeline(selection: dict, config: dict):
         raise ValueError("Expected a classification selection.")
     if selection.get("criterion") != "f1":
         raise ValueError("Classification selection criterion must be F1.")
-    if selection.get("test_evaluated") is not False:
-        raise ValueError("Selection must precede final-test evaluation.")
+    if not isinstance(selection.get("test_evaluated"), bool):
+        raise ValueError("test_evaluated must be a boolean.")
 
     selected = selection.get("selected")
     if not isinstance(selected, dict):
@@ -153,6 +153,10 @@ def verify_frozen_selection(config: dict) -> dict:
         ),
     )["validation"]
 
+    test_evaluated = selection.get("test_evaluated")
+    if not isinstance(test_evaluated, bool):
+        raise ValueError("test_evaluated must be a boolean.")
+
     expected_selection = {
         "task": "classification",
         "criterion": "f1",
@@ -162,7 +166,7 @@ def verify_frozen_selection(config: dict) -> dict:
             "representation": expected["representation"],
             "params": expected["parameters"],
         },
-        "test_evaluated": False,
+        "test_evaluated": test_evaluated,
     }
     if selection != expected_selection:
         raise ValueError(
@@ -227,7 +231,7 @@ def fit_and_save_selected_classifier(
         "feature_columns": get_feature_columns("classification", config),
         "training_rows": int(len(X)),
         "sklearn_version": sklearn.__version__,
-        "test_evaluated": False,
+        "test_evaluated": selection["test_evaluated"],
     }
 
     output_root.mkdir(parents=True, exist_ok=True)
