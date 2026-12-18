@@ -324,3 +324,91 @@ def test_tuning_stops_when_selection_is_frozen(tmp_path, monkeypatch):
 
     with pytest.raises(PermissionError, match="selection is frozen"):
         tuning.run_model_tuning("logistic_regression")
+
+def test_final_test_evaluation_requires_explicit_authorization(monkeypatch):
+    import pytest
+
+    from src.classification import finalization
+    from src.utils.config import load_config_for_tasks
+
+    config = load_config_for_tasks(["classification"])
+
+    monkeypatch.setattr(
+        finalization,
+        "get_task_data",
+        lambda *args, **kwargs: pytest.fail(
+            "Final-test data must not be accessed without authorization."
+        ),
+    )
+
+    with pytest.raises(
+        PermissionError,
+        match="Explicit final-test evaluation authorization",
+    ):
+        finalization.evaluate_frozen_classifier_on_test(config)
+
+def test_predict_cancellation_returns_class_and_probability(
+    tmp_path,
+    monkeypatch,
+):
+    import json
+
+    import numpy as np
+    import pandas as pd
+
+    from src.classification import inference
+
+    class FakePreprocessor:
+        feature_names_in_ = np.array(["LeadTime"])
+
+    class FakeModel:
+        classes_ = np.array([0, 1])
+
+    class FakePipeline:
+        named_steps = {
+            "preprocess": FakePreprocessor(),
+            "model": FakeModel(),
+        }
+
+        def predict_proba(self, X):
+            return np.tile([0.4, 0.6], (len(X), 1))
+
+    model_path = tmp_path / "model.joblib"
+    model_path.write_bytes(b"fake model")
+    metadata_path = tmp_path / "metadata.json"
+    metadata_path.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "task": "classification",
+                "target": "IsCanceled",
+                "classes": [0, 1],
+                "decision_threshold": 0.5,
+                "feature_columns": ["LeadTime"],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(
+        inference.joblib,
+        "load",
+        lambda _path: FakePipeline(),
+    )
+    monkeypatch.setattr(
+        inference,
+        "validate_booking",
+        lambda booking, columns: pd.DataFrame(
+            [booking],
+            columns=columns,
+        ),
+    )
+
+    result = inference.predict_cancellation(
+        {"LeadTime": 10},
+        model_path=model_path,
+        metadata_path=metadata_path,
+    )
+
+    assert result["prediction"] == 1
+    assert result["cancellation_probability"] == 0.6       
