@@ -326,7 +326,7 @@ The selected configuration must remain unchanged regardless of the observed test
 
 The final-test workflow must verify that `test_evaluated` is initially `false`.
 
-After successful completion of final evaluation and artifact generation, this field must be set to `true`.
+After successful completion, the separate final-test record must report `test_evaluated: true`. The frozen selection remains unchanged when its task contract treats it as immutable pre-evaluation evidence; task-specific status metadata must follow the corresponding finalization contract.
 
 Subsequent evaluation requests must display previously saved results or reject repeated final-test execution according to the agreed implementation contract.
 
@@ -356,8 +356,8 @@ Compliance with this protocol will be verified through automated testing, indepe
 
 ## 8. Repository Execution Status (December 2026)
 
-The current saved repository evidence includes complete regression and classification baseline/tuned CV-validation pairs, three searches per supervised task, and frozen original-feature Random Forest selections. Both tasks have authorized final-test records for 8,015 rows. These test results are descriptive and do not alter the frozen selections. Regression's selection file still records `test_evaluated: false` despite its completed test record; classification's selection and test record say `true`, while its artifact metadata says `false`. These lifecycle inconsistencies require task-owner reconciliation under the finalization contract; measured evidence must not be changed or rerun to mask them.
+The current saved repository evidence includes complete regression and classification baseline/tuned CV-validation pairs, three searches per supervised task, and frozen original-feature Random Forest selections. Both tasks have authorized final-test records for 8,015 rows. These test results are descriptive and do not alter the frozen selections. Regression's frozen selection intentionally records `test_evaluated: false` as pre-evaluation evidence, while its separate completed test record says `true`; Mokhtar confirmed this workflow contract. Classification's selection and test record say `true`, while its artifact metadata says `false`; the classification owner should reconcile that metadata without changing measured evidence.
 
 The dimensionality-reduction task has eight complete CV-validation pairs and three saved searches for the controlled Ridge and Logistic Regression original/PCA/LDA comparisons. Clustering has six common-sample records, three searches and a separate full-data K-Means result. Its approved Ward-Euclidean Agglomerative selection is stability-supported even though Complete-Manhattan has the higher raw search silhouette; both records and the decision rationale remain preserved.
 
-The fitted regression and classification pipeline files referenced by metadata are not present in this checkout. Consequently, artifact checksum comparison and local prediction smoke tests remain outstanding. The task owners and Hala must supply the matching fitted artifacts and resolve the metadata status exceptions before the live prediction handoff. The retrospective booking-time feature assumption remains a documented limitation.
+The fitted regression and classification pipeline files referenced by metadata are not present in this checkout. Consequently, this audit cannot independently compare artifact checksums or run local prediction smoke tests. Mokhtar reports that the handbook-required regression `best_pipeline.joblib` was exported locally and its checksum matches committed metadata; it is intentionally excluded from Git. Hala needs access to that exact file, and the classification owner must supply its matching fitted artifact and reconcile metadata status. The retrospective booking-time feature assumption remains a documented limitation.

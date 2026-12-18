@@ -32,18 +32,18 @@ Regression selection is tuned original-feature Random Forest; classification sel
 
 The clustering searches and outputs preserve the common 5,000-row comparison sample and adjusted dense preprocessing. The highest raw accepted Agglomerative search silhouette is Complete/Manhattan, two clusters, 0.314362. The approved selection is Ward/Euclidean, two clusters, 0.257207, due to the saved stability and cluster-size eligibility evidence: Ward passed all five independent samples and subsamples, whereas Complete/Manhattan did not. The search winner was not rewritten to match the policy selection. Full-data K-Means is a distinct result with five clusters over all eligible rows and must not be mixed with common-sample comparisons.
 
-## Final-test state and metadata exceptions
+## Final-test state and artifact handoff
 
-The saved regression final-test record reports 8,015 rows, canonical split hash and `test_evaluated: true`, while `outputs/regression/selection.json` remains `false`. Regression finalization expects the frozen selection contents and checksum to remain unchanged; do not patch this flag in isolation or repeat the test. Mokhtar should reconcile the lifecycle state through the owner-approved finalization process without changing measured results.
+The saved regression final-test record reports 8,015 rows, canonical split hash and `test_evaluated: true`. The frozen `outputs/regression/selection.json` intentionally retains `test_evaluated: false` as pre-evaluation selection evidence. These flags describe different workflow stages. Mokhtar confirmed this contract; the selection file must remain unchanged.
 
 The classification selection and final-test record both say `test_evaluated: true`, but `artifacts/classification/metadata.json` says `false`. Fawzy/model owner should correct or regenerate only the stale metadata through the documented artifact handoff, while preserving the selection and test record. Regression metadata has no equivalent false status field.
 
-Both artifact metadata files include selected model identity, feature schema and canonical split hash; classification also records classes and threshold 0.5. The referenced fitted `.joblib` pipeline files are absent from this checkout. Thus artifact checksum verification and inference smoke tests are not possible. The regression metadata checksum describes an unavailable artifact, so byte-level integrity remains unverified. Hala and the model owners must provide the exact final fitted pipelines and matching checksums/metadata before live prediction handoff.
+Both artifact metadata files include selected model identity, feature schema and canonical split hash; classification also records classes and threshold 0.5. The fitted `.joblib` files are absent from this checkout, so this audit cannot independently compare their checksums or smoke-test inference. Mokhtar reports that the handbook-required `artifacts/regression/best_pipeline.joblib` has been exported locally and its SHA-256 matches committed regression metadata. The regression artifact remains intentionally outside Git. Hala needs access to that exact exported file for the application handoff; the classification owner must likewise provide its selected fitted pipeline and matching metadata.
 
 ## Audit result
 
 **PASS:** saved evidence identity/pair/search checks; controlled PCA/LDA protocol; selection/test separation; documented clustering stability rationale.
-**WARNING:** two stale `test_evaluated` metadata states described above; unavailable fitted pipelines prevent inference validation.
+**WARNING:** classification artifact metadata retains a stale `test_evaluated` flag; fitted pipelines are unavailable in this checkout for independent inference validation.
 **LIMITATION:** retrospective source records cannot establish the exact feature values available at booking creation.
 
 Supporting comparison and task-specific reports: `docs/report_sections/evaluation_dimensionality_reduction.md`, `docs/report_sections/experimental_protocol.md`, and `docs/report_sections/clustering.md`.
