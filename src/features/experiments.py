@@ -226,6 +226,7 @@ def make_record(
 def run_task_experiments(
     task: str,
     config: dict,
+    representations=None,
 ) -> list[dict]:
     """Run the development comparisons for one supervised task."""
 
@@ -311,8 +312,8 @@ def run_task_experiments(
 
     records = []
 
-    for representation in EXPERIMENTS[task]:
-
+    for representation in (representations or EXPERIMENTS[task]):
+        
         print(
             f"Running {model_name} | {representation}",
             flush=True,
