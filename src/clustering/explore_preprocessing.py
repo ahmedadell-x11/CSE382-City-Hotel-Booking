@@ -21,35 +21,16 @@ from src.preprocessing.pipelines import build_preprocessor
 from src.utils.config import PROJECT_ROOT, load_config_for_tasks
 
 
-LOG_FEATURES = ("PreviousBookingsNotCanceled", "PreviousCancellations")
-
-
-def alternative_representation(sample, preprocessor, numeric_features):
-    """Compress historical counts and retain the imputed baby count unscaled."""
-    original = np.asarray(preprocessor.transform(sample), dtype=float)
-    alternative = original.copy()
-    names = list(preprocessor.get_feature_names_out())
-    imputer = preprocessor.named_transformers_["numeric"].named_steps["imputer"]
-    imputed = pd.DataFrame(
-        imputer.transform(sample[numeric_features]),
-        columns=numeric_features,
-        index=sample.index,
-    )
-    for feature in (*LOG_FEATURES, "Babies"):
-        values = imputed[feature].to_numpy(dtype=float)
-        if not np.isfinite(values).all() or (values < 0).any():
-            raise ValueError(f"Invalid imputed counts: {feature}")
-        col = names.index("numeric__" + feature)
-        alternative[:, col] = np.log1p(values) if feature in LOG_FEATURES else values
-    if not np.isfinite(alternative).all():
-        raise ValueError("Nonfinite transformed features.")
-    return original, alternative
+from src.clustering.preprocessing import (
+    LOG_FEATURES,
+    alternative_representation,
+)
 
 
 def load_experiment_sample(config):
     """Verify persisted sample identity and original search provenance."""
     settings = config["task_settings"]["clustering"]
-    source = PROJECT_ROOT / config["paths"]["outputs"] / "clustering"
+    source = PROJECT_ROOT / config["paths"]["outputs"] / "clustering" / "original_methodology"
     sample_path = source / "sample_indices.csv"
     sample_hash = hashlib.sha256(sample_path.read_bytes()).hexdigest()
     indices = pd.read_csv(sample_path)

@@ -368,6 +368,9 @@ def _validate_result_record(
         for output in ("dense", "sparse")
     }
 
+    if task == "clustering":
+        allowed_preprocessing.add("schema_v1:adjusted:dense")
+
     if record["preprocessing"] not in allowed_preprocessing:
         raise ValueError("Invalid preprocessing identifier.")
 

@@ -31,7 +31,7 @@ def run_exploration(config: dict) -> dict:
     )
 
     original_results = json.loads(
-        (output_dir / "search_results.json").read_text(
+        (output_dir / "original_methodology" / "search_results.json").read_text(
             encoding="utf-8"
         )
     )

@@ -2,7 +2,9 @@
 """Configuration-driven regression model constructors."""
 
 from sklearn.base import BaseEstimator
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.linear_model import Ridge
+from sklearn.tree import DecisionTreeRegressor
 
 
 def get_model(
@@ -30,9 +32,11 @@ def get_model(
         or its configuration is missing.
     """
 
-    # Constructors implemented during Milestone 1.
+    # Implemented regression model constructors.
     constructors = {
         "ridge": Ridge,
+        "decision_tree": DecisionTreeRegressor,
+        "random_forest": RandomForestRegressor,
     }
 
     if model_name not in constructors:

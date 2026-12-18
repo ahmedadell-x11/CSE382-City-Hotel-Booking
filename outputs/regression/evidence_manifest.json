@@ -1,0 +1,11 @@
+{
+  "evidence_sha256": {
+    "outputs/dimensionality_reduction/results.csv": "c147f3652ae3855414ca66803b6f4b168a08405c604619afaa49b1c7e788dda8",
+    "outputs/dimensionality_reduction/search_results.json": "f137ebffcb4ec2d8e98240a20bad82f45e5d3cab38712463830c497459e4636c",
+    "outputs/regression/results.csv": "089a3fcdbd23162b96f3fe9246b8228fc9557b9d085d387d83cbd59d78b69e83",
+    "outputs/regression/search_results.json": "9860d25949f0c5a0b09165638530477b16f648f24861fc19aacc0dc96c4b90d5"
+  },
+  "schema_version": 1,
+  "selection_sha256": "1a755c06c94ddc674aef5135c8ab75768008b0c6397e19d65475431fad8b4d53",
+  "task": "regression"
+}

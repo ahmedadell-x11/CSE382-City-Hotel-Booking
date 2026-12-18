@@ -10,6 +10,8 @@ import pandas as pd
 from src.utils.config import PROJECT_ROOT, load_config_for_tasks
 from src.clustering.train import prepare_data
 from src.clustering.models import get_model
+from src.clustering.selection import select_candidate, selection_record
+from src.clustering.preprocessing import AdjustedClusteringPreprocessor
 
 
 def _verify_assignments(
@@ -68,12 +70,6 @@ def export_artifacts(config: dict) -> None:
         )
     )
 
-    supplementary = json.loads(
-        (output_dir / "hierarchical_cosine_search.json").read_text(
-            encoding="utf-8"
-        )
-    )
-
     searches = {
         record["model"]: record
         for record in search_results
@@ -82,7 +78,8 @@ def export_artifacts(config: dict) -> None:
     # Fit the shared common-sample preprocessor.
     X, X_transformed, preprocessor = prepare_data(
         config,
-        full_data=False
+        full_data=False,
+        adjusted=True
     )
 
     row_ids = X.index.to_numpy()
@@ -91,7 +88,7 @@ def export_artifacts(config: dict) -> None:
         (output_dir / "sample_indices.csv").read_bytes()
     ).hexdigest()
 
-    for record in search_results + [supplementary]:
+    for record in search_results:
 
         if record["split_hash"] != sample_hash:
             raise ValueError("Artifact sample hash mismatch.")
@@ -122,15 +119,12 @@ def export_artifacts(config: dict) -> None:
     print("Common-sample preprocessor reload passed.")
 
     # 2. Export optimized GMM.
-    gmm_search = searches["gmm"]
-
-    if gmm_search["best_cv_score"] is None:
-        raise ValueError("No valid GMM configuration.")
+    gmm_selected = select_candidate(searches["gmm"])
 
     gmm = get_model("gmm", config)
 
     gmm.set_params(
-        **gmm_search["best_params"]
+        **gmm_selected["params"]
     )
 
     gmm.fit(X_transformed)
@@ -172,9 +166,10 @@ def export_artifacts(config: dict) -> None:
     print("GMM artifact reload passed.")
     print("GMM components:", loaded_gmm.n_components)
 
-    # 3. Export supplementary hierarchical model.
-    if supplementary["best_cv_score"] is None:
-        raise ValueError("No valid supplementary model.")
+    # 3. Export the approved Ward hierarchical model.
+    hierarchical_selected = select_candidate(
+        searches["agglomerative"]
+    )
 
     hierarchical = get_model(
         "agglomerative",
@@ -182,14 +177,16 @@ def export_artifacts(config: dict) -> None:
     )
 
     hierarchical.set_params(
-        **supplementary["best_params"]
+        **hierarchical_selected["params"]
     )
 
     hierarchical.fit(X_transformed)
 
-    hierarchical_assignments = pd.read_csv(
-        output_dir / "hierarchical_cosine_assignments.csv"
-    )
+    hierarchical_assignments = assignments[
+        (assignments["algorithm"] == "agglomerative")
+        & (assignments["configuration"] == "tuned")
+        & (assignments["sample_id"] == "common_sample")
+    ]
 
     _verify_assignments(
         hierarchical,
@@ -198,9 +195,9 @@ def export_artifacts(config: dict) -> None:
         hierarchical_assignments
     )
 
-    # Use a separate filename until team approval.
+    # Save the approved hierarchical artifact.
     hierarchical_path = (
-        artifact_dir / "agglomerative_cosine.joblib"
+        artifact_dir / "agglomerative.joblib"
     )
 
     joblib.dump(
@@ -230,12 +227,18 @@ def export_artifacts(config: dict) -> None:
         "Hierarchical clusters:",
         loaded_hierarchical.n_clusters
     )
-    print("Hierarchical status: PROVISIONAL")
+    print("Hierarchical status: SELECTED")
 
     # 4. Verify existing full-data K-Means.
     kmeans = joblib.load(
         artifact_dir / "kmeans.joblib"
     )
+
+    if not isinstance(
+        kmeans.named_steps["preprocess"],
+        AdjustedClusteringPreprocessor
+    ):
+        raise ValueError("Full-data K-Means preprocessing mismatch.")
 
     full_assignments = assignments[
         (assignments["algorithm"] == "kmeans")
@@ -279,7 +282,7 @@ def export_artifacts(config: dict) -> None:
         "preprocessor.joblib",
         "kmeans.joblib",
         "gmm.joblib",
-        "agglomerative_cosine.joblib",
+        "agglomerative.joblib",
         "pca_2d.joblib"
     ]:
 

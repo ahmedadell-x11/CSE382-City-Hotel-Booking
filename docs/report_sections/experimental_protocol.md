@@ -3,7 +3,7 @@
 **Project:** CSE382 — City Hotel Booking Demand
 **Author:** Mohammed Hassan Mohammed
 **Responsibility:** PCA/LDA, Evaluation and Experimental Integrity
-**Milestone:** 1
+**Document:** Agreed experimental protocol; execution status recorded in Section 8
 
 ## 1. Dataset Partitioning and Reproducibility
 
@@ -353,3 +353,11 @@ All project contributors must follow the agreed experimental methodology when im
 Experimental conclusions must be based on actual reproducible results. Missing results, failed experiments and methodological limitations must be explicitly documented.
 
 Compliance with this protocol will be verified through automated testing, independent code reviews and preliminary and final leakage audits.
+
+## 8. Repository Execution Status (December 2026)
+
+The current saved repository evidence includes complete regression and classification baseline/tuned CV-validation pairs, three searches per supervised task, and frozen original-feature Random Forest selections. Both tasks have authorized final-test records for 8,015 rows. These test results are descriptive and do not alter the frozen selections. Regression's selection file still records `test_evaluated: false` despite its completed test record; classification's selection and test record say `true`, while its artifact metadata says `false`. These lifecycle inconsistencies require task-owner reconciliation under the finalization contract; measured evidence must not be changed or rerun to mask them.
+
+The dimensionality-reduction task has eight complete CV-validation pairs and three saved searches for the controlled Ridge and Logistic Regression original/PCA/LDA comparisons. Clustering has six common-sample records, three searches and a separate full-data K-Means result. Its approved Ward-Euclidean Agglomerative selection is stability-supported even though Complete-Manhattan has the higher raw search silhouette; both records and the decision rationale remain preserved.
+
+The fitted regression and classification pipeline files referenced by metadata are not present in this checkout. Consequently, artifact checksum comparison and local prediction smoke tests remain outstanding. The task owners and Hala must supply the matching fitted artifacts and resolve the metadata status exceptions before the live prediction handoff. The retrospective booking-time feature assumption remains a documented limitation.

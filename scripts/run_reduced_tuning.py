@@ -34,6 +34,27 @@ from src.tuning.search import run_search
 from src.utils.config import PROJECT_ROOT, load_config_for_tasks
 
 
+def _publish_evidence(
+    staged_search,
+    search_path,
+    staged_results,
+    result_path,
+    old_search,
+):
+    """Publish both evidence files or restore the prior search JSON."""
+
+    os.replace(staged_search, search_path)
+
+    try:
+        os.replace(staged_results, result_path)
+    except Exception:
+        if old_search is None:
+            search_path.unlink(missing_ok=True)
+        else:
+            search_path.write_bytes(old_search)
+        raise
+
+
 def run(task, representation, config):
     """Run one reduced-model search and save its evidence."""
 
@@ -327,20 +348,18 @@ def run(task, representation, config):
                 "dimensionality_reduction",
             )
 
-            os.replace(
+            _publish_evidence(
                 os.path.join(
                     staged_directory,
                     "search_results.json",
                 ),
                 search_path,
-            )
-
-            os.replace(
                 os.path.join(
                     staged_directory,
                     "results.csv",
                 ),
                 result_path,
+                old_search,
             )
 
         return new, search_record

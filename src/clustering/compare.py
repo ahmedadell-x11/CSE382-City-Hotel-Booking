@@ -10,6 +10,7 @@ import pandas as pd
 from src.utils.config import PROJECT_ROOT, load_config_for_tasks
 from src.clustering.train import prepare_data
 from src.clustering.models import get_model
+from src.clustering.selection import select_candidate, selection_record
 from src.clustering.evaluate import evaluate_model
 from src.tuning.experiment_logger import write_results
 
@@ -31,12 +32,6 @@ def run_comparison(config: dict) -> pd.DataFrame:
         )
     )
 
-    supplementary = json.loads(
-        (output_dir / "hierarchical_cosine_search.json").read_text(
-            encoding="utf-8"
-        )
-    )
-
     searches = {
         record["model"]: record
         for record in search_results
@@ -45,14 +40,15 @@ def run_comparison(config: dict) -> pd.DataFrame:
     # Use the same fitted preprocessing for every model.
     X, X_transformed, preprocessor = prepare_data(
         config,
-        full_data=False
+        full_data=False,
+        adjusted=True
     )
 
     sample_hash = hashlib.sha256(
         (output_dir / "sample_indices.csv").read_bytes()
     ).hexdigest()
 
-    for search in search_results + [supplementary]:
+    for search in search_results:
         if search["split_hash"] != sample_hash:
             raise ValueError("Comparison sample hash mismatch.")
 
@@ -77,35 +73,14 @@ def run_comparison(config: dict) -> pd.DataFrame:
 
             model = get_model(algorithm, config)
 
-            provisional = False
             selected = None
 
             if configuration == "tuned":
 
                 search = searches[algorithm]
 
-                # Use the supplementary hierarchical result
-                # only for a provisional comparison.
-                if (
-                    algorithm == "agglomerative"
-                    and search["best_cv_score"] is None
-                ):
-                    search = supplementary
-                    provisional = True
-
-                if search["best_cv_score"] is None:
-                    raise ValueError(
-                        f"No acceptable configuration for {algorithm}"
-                    )
-
-                model.set_params(**search["best_params"])
-
-                selected = next(
-                    candidate
-                    for candidate in search["candidates"]
-                    if candidate["status"] == "ok"
-                    and candidate["params"] == search["best_params"]
-                )
+                selected = select_candidate(search)
+                model.set_params(**selected["params"])
 
             start_time = perf_counter()
 
@@ -178,7 +153,7 @@ def run_comparison(config: dict) -> pd.DataFrame:
                 "model": algorithm,
                 "configuration": configuration,
                 "representation": "original",
-                "preprocessing": "schema_v1:scaled:dense",
+                "preprocessing": "schema_v1:adjusted:dense",
                 "parameters": model.get_params(),
                 "evaluation_split": "cluster_sample",
                 "metrics": metrics,
@@ -196,25 +171,10 @@ def run_comparison(config: dict) -> pd.DataFrame:
                 "label": labels
             })
 
-            if provisional:
+            records.append(record)
+            assignments.append(model_assignments)
 
-                # Keep the unapproved experiment separate.
-                model_assignments.to_csv(
-                    output_dir / "hierarchical_cosine_assignments.csv",
-                    index=False,
-                    lineterminator="\n"
-                )
-
-                status = "provisional"
-
-            else:
-
-                records.append(record)
-                assignments.append(model_assignments)
-
-                status = (
-                    "accepted" if accepted else "rejected"
-                )
+            status = "accepted" if accepted else "rejected"
 
             summary.append({
                 "algorithm": algorithm,
@@ -255,14 +215,35 @@ def run_comparison(config: dict) -> pd.DataFrame:
         lineterminator="\n"
     )
 
-    # Save the complete comparison, including the
-    # provisional hierarchical configuration.
+    # Save the six official configurations.
     comparison = pd.DataFrame(summary)
 
     comparison.to_csv(
         output_dir / "comparison_summary.csv",
         index=False,
         lineterminator="\n"
+    )
+
+    selection = {
+        "preprocessing": "schema_v1:adjusted:dense",
+        "sample_hash": sample_hash,
+        "search_results_canonical_sha256": hashlib.sha256(
+            json.dumps(
+                search_results,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False
+            ).encode("utf-8")
+        ).hexdigest(),
+        "selections": [
+            selection_record(search)
+            for search in search_results
+        ]
+    }
+
+    (output_dir / "model_selection.json").write_text(
+        json.dumps(selection, indent=2, sort_keys=True, allow_nan=False),
+        encoding="utf-8"
     )
 
     print("\nClustering comparison:\n")

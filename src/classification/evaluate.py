@@ -253,9 +253,13 @@ def evaluate_model(
     model = pipeline.named_steps["model"]
 
     baseline_parameters = settings["models"][model_name]
+    search_parameters = settings["search_spaces"][model_name]
+
+    parameter_names = set(baseline_parameters) | set(search_parameters)
+
     effective_parameters = {
-        key: model.get_params()[key]
-        for key in baseline_parameters
+    key: model.get_params()[key]
+    for key in sorted(parameter_names)
     }
 
     preprocessing = pipeline.named_steps["preprocess"]

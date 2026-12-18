@@ -1,224 +1,49 @@
-# Preliminary Experimental Integrity and Leakage Review
+# Final Experimental Integrity Audit
 
 **Project:** CSE382 — City Hotel Booking Demand
-**Dataset:** H2 — City Hotel
 **Reviewer:** Mohammed Hassan Mohammed
-**Milestone:** Milestone 1
-**Review date:** December 16, 2026
-**Status:** Preliminary review completed; final experimental integrity verification pending.
+**Evidence reviewed:** merged repository state at `origin/develop` `cf263e6` plus local PCA/LDA work
+**Status:** Evidence and code review complete; fitted-artifact and metadata-owner handoffs remain open.
 
-## 1. Purpose
+## Scope and evidence inventory
 
-This document evaluates the preliminary data leakage safeguards, experimental boundaries, feature selection decisions and evaluation procedures implemented across the regression, classification, clustering and dimensionality reduction modules.
+This audit inspected canonical split/configuration files, feature schemas, task pipelines, evaluation/finalization code, saved task results, search records, selections, final-test records and artifact metadata. The supervised split hash is `48c94477bf56ce246d372cf80f73ec4f911017e6b7eed12bd24c53d8a1539fcd`; the split contains 37,399 train, 8,014 validation and 8,015 test rows. The test partition is protected by the project configuration during development.
 
-The objective is to ensure that reported model performance represents valid generalization rather than information leakage, inconsistent data partitions or inappropriate model selection.
+| Evidence | Result records | Searches / candidates |
+|---|---:|---|
+| Regression | 12: six CV and six validation | 3 searches; 12, 12 and 10 candidates |
+| Classification | 12: six CV and six validation | 3 searches; 12, 10 and 12 candidates |
+| Clustering | 6 common-sample, 1 full-data K-Means | 3 searches; 28, 28 and 42 candidates |
+| Dimensionality reduction | 16: eight CV/validation pairs | 3 searches; 10 candidates each |
 
-## 2. Reviewed Evidence
+Evidence sources are `outputs/{regression,classification,clustering,dimensionality_reduction}/results.csv` and `search_results.json`, along with task selections and final-test records. The development-only consolidated comparison has 46 rows at `outputs/comparisons/development_primary_metrics.csv`; it omits final-test measurements.
 
-The following task-specific leakage audits were reviewed:
+## Leakage boundaries
 
-- `docs/leakage/regression.csv`
-- `docs/leakage/classification.csv`
-- `docs/leakage/clustering.csv`
+The approved task feature schemas exclude target variables, outcome/status fields and the explicitly prohibited or uncertain post-booking/identifier predictors. Regression predicts ADR and excludes ADR from input features; classification uses `IsCanceled` only as its target and excludes status/outcome leakage fields. Clustering excludes supervised outcomes. The source data are retrospective bookings, so available fields cannot be proven to reflect their values at initial booking; report conclusions must retain this limitation.
 
-Their included predictors were compared against the approved feature definitions in `src/preprocessing/feature_schema.py`.
+Supervised pipelines perform imputation, encoding, scaling and PCA/LDA within the estimator pipeline, enabling transformations to be fitted inside each training fold. The saved evidence uses the canonical split identity and seed. The reduction evidence contains Ridge original-dense/PCA baselines and tuned PCA, plus Logistic Regression original/PCA/LDA baselines and tuned PCA/LDA. It has eight unique and complete CV/validation pairs and three searches. Audit checks found unique IDs, canonical hashes, configured grids, five fold scores for successful candidates, correct aggregate statistics, winner/tuned-parameter agreement and matching tuned CV metrics. Runtime values are finite measured records. No saved measured evidence was changed or recreated for this audit.
 
-Review references:
+The search protocol uses shared search utilities and canonical folds. Regression optimizes CV MAE and classification optimizes CV positive-class F1. Validation is used only for the documented selection criteria. The final test is excluded from development comparisons and tuning. No final-test data were opened or used during this audit.
 
-- Regression and clustering: repository revision `5ce1d28059f51b3d73daa6fbe6c8ec791bfba73c`.
-- Classification: PR #8, revision `af9fea38b23bba9154acac38b44b5591e18af465`.
+## Selection and clustering rationale
 
-The classification audit was reviewed from its proposed PR revision. Its review does not constitute approval of the entire classification implementation.
+Regression selection is tuned original-feature Random Forest; classification selection is tuned original-feature Random Forest at threshold 0.5. Their saved final-test result records agree with the frozen model identities and parameters. Final-test metrics are reported descriptively and do not change either selection.
 
-## 3. Feature Audit Summary
+The clustering searches and outputs preserve the common 5,000-row comparison sample and adjusted dense preprocessing. The highest raw accepted Agglomerative search silhouette is Complete/Manhattan, two clusters, 0.314362. The approved selection is Ward/Euclidean, two clusters, 0.257207, due to the saved stability and cluster-size eligibility evidence: Ward passed all five independent samples and subsamples, whereas Complete/Manhattan did not. The search winner was not rewritten to match the policy selection. Full-data K-Means is a distinct result with five clusters over all eligible rows and must not be mixed with common-sample comparisons.
 
-| Task | Reviewed columns | Included predictors | Excluded columns | Targets |
-|---|---:|---:|---:|---:|
-| Regression | 31 | 18 | 12 | 1 |
-| Classification | 31 | 18 | 12 | 1 |
-| Clustering | 31 | 14 | 17 | 0 |
-| Total | 93 | 50 | 41 | 2 |
+## Final-test state and metadata exceptions
 
-All three audits contain 31 unique source columns. Their included predictors match the corresponding approved shared feature schema.
+The saved regression final-test record reports 8,015 rows, canonical split hash and `test_evaluated: true`, while `outputs/regression/selection.json` remains `false`. Regression finalization expects the frozen selection contents and checksum to remain unchanged; do not patch this flag in isolation or repeat the test. Mokhtar should reconcile the lifecycle state through the owner-approved finalization process without changing measured results.
 
-No unauthorized predictor was identified during this preliminary schema review.
+The classification selection and final-test record both say `test_evaluated: true`, but `artifacts/classification/metadata.json` says `false`. Fawzy/model owner should correct or regenerate only the stale metadata through the documented artifact handoff, while preserving the selection and test record. Regression metadata has no equivalent false status field.
 
-## 4. Prediction-Time Assumptions
+Both artifact metadata files include selected model identity, feature schema and canonical split hash; classification also records classes and threshold 0.5. The referenced fitted `.joblib` pipeline files are absent from this checkout. Thus artifact checksum verification and inference smoke tests are not possible. The regression metadata checksum describes an unavailable artifact, so byte-level integrity remains unverified. Hala and the model owners must provide the exact final fitted pipelines and matching checksums/metadata before live prediction handoff.
 
-The supervised tasks assume that predictions are generated using information available when a hotel reservation is initially created.
+## Audit result
 
-However, H2 contains retrospective booking records rather than verified snapshots of the initial reservation state.
+**PASS:** saved evidence identity/pair/search checks; controlled PCA/LDA protocol; selection/test separation; documented clustering stability rationale.
+**WARNING:** two stale `test_evaluated` metadata states described above; unavailable fitted pipelines prevent inference validation.
+**LIMITATION:** retrospective source records cannot establish the exact feature values available at booking creation.
 
-Consequently, attributes such as planned arrival dates, stay duration, party composition, meal preferences and reserved room type are treated as booking-time proxies.
-
-Their recorded values may reflect subsequent amendments.
-
-The exclusion of explicitly outcome-related variables reduces leakage risk but does not prove that all remaining features were recorded before the prediction point.
-
-This limitation must be acknowledged when interpreting model performance.
-
-## 5. Regression Leakage Review
-
-The regression task predicts Average Daily Rate (ADR).
-
-ADR is used exclusively as the regression target and must never enter the predictor matrix.
-
-IsCanceled is excluded because the eventual cancellation outcome is not available at the intended prediction point.
-
-ReservationStatus and ReservationStatusDate are excluded because they contain information concerning later booking events.
-
-AssignedRoomType, BookingChanges and DaysInWaitingList are excluded because their recorded values can reflect events occurring after reservation creation.
-
-DepositType, CustomerType, RequiredCarParkingSpaces and TotalOfSpecialRequests are conservatively excluded because their initial availability cannot be established reliably.
-
-Agent and Company identifiers are excluded to reduce memorization and uncertain availability risks.
-
-The remaining 18 predictors match the approved regression schema.
-
-**Preliminary assessment:** The regression feature audit is consistent with the agreed feature restrictions.
-
-## 6. Classification Leakage Review
-
-The classification task predicts the binary cancellation outcome, IsCanceled.
-
-IsCanceled must be used only as the classification response and for the approved stratification procedure.
-
-ReservationStatus is excluded because it can directly reveal the cancellation outcome.
-
-ReservationStatusDate is excluded because it may disclose later reservation events.
-
-ADR is excluded because the recorded rate may reflect subsequent adjustments and is not an approved cancellation predictor.
-
-Other post-booking, uncertain-availability and identifier variables are excluded consistently with the shared feature policy.
-
-The 18 included predictors match the approved classification schema.
-
-**Preliminary assessment:** The classification feature decisions are consistent with the approved restrictions.
-
-Classification PR #8 remains subject to its separate implementation review and integration requirements.
-
-## 7. Clustering Leakage Review
-
-The clustering task identifies booking behavior patterns without supervised target labels.
-
-IsCanceled and ADR are excluded from clustering features to prevent known booking outcomes and recorded prices from defining the groups.
-
-ReservationStatus and ReservationStatusDate are also excluded.
-
-High-cardinality identifiers and selected geographical and calendar attributes are removed to emphasize the approved behavioral representation.
-
-The resulting 14 predictors match the approved clustering schema.
-
-All baseline and optimized clustering comparisons must use the same deterministic comparison sample and compatible preprocessing.
-
-Clustering models fitted on all eligible bookings must not be introduced into supervised training or model selection, as their fitted transformations may incorporate observations from supervised validation or final-test partitions.
-
-**Preliminary assessment:** The clustering feature audit is consistent with the approved unsupervised feature schema.
-
-## 8. Canonical Dataset Partitions
-
-The shared dataset preparation protocol specifies:
-
-| Partition | Number of records |
-|---|---:|
-| Original H2 dataset | 79,330 |
-| Duplicate records removed | 25,902 |
-| Retained records | 53,428 |
-| Training | 37,399 |
-| Validation | 8,014 |
-| Final test | 8,015 |
-
-The supervised partition proportions are approximately 70%, 15% and 15%, respectively.
-
-The project uses random seed 42 and five predefined training cross-validation folds.
-
-All supervised experiments must reuse the canonical partition files and saved fold assignments.
-
-Canonical split checksum:
-
-`48c94477bf56ce246d372cf80f73ec4f911017e6b7eed12bd24c53d8a1539fcd`
-
-Partition regeneration or unauthorized modification is prohibited during ordinary model development.
-
-## 9. Preprocessing Fit Boundaries
-
-All learned supervised preprocessing transformations must be fitted exclusively on the relevant training observations.
-
-This requirement applies to:
-
-- Numerical imputation.
-- Categorical imputation.
-- Numerical scaling.
-- One-hot encoding.
-- Rare-category grouping.
-- Principal Component Analysis.
-- Linear Discriminant Analysis.
-- Model parameter estimation.
-
-During cross-validation, each pipeline must be fitted independently within its training fold.
-
-Validation observations must be transformed using the already fitted pipeline without refitting any transformation.
-
-The final test partition must remain inaccessible during ordinary development.
-
-## 10. Dimensionality Reduction Integrity
-
-PCA and LDA are implemented as components of the shared supervised pipeline.
-
-PCA uses scaled dense preprocessing and a fixed explained variance target of 95%.
-
-LDA is restricted to binary classification with one discriminant component.
-
-PCA transformations must be learned from training observations only. LDA transformations must be learned from training observations and their corresponding training labels only.
-
-Controlled representation comparisons must maintain identical reference-model parameters, canonical partitions, fold assignments and preprocessing settings.
-
-The original dense representation serves as the control for reduced-feature experiments.
-
-Training PCA or LDA on the complete dataset before cross-validation is prohibited.
-
-## 11. Evaluation and Model Selection Integrity
-
-The primary supervised model selection criteria are:
-
-- Regression: minimum validation MAE.
-- Classification: maximum validation F1-score for the positive cancellation class.
-
-Hyperparameter optimization uses the five canonical training folds.
-
-Final supervised model selection uses independent validation results.
-
-When validation scores are tied, selection proceeds according to cross-validation performance, baseline preference and lexicographic configuration identifiers.
-
-Comparison records are validated for schema compliance, experiment identity, partition checksums, metric ranges and matching CV/validation configurations.
-
-Final-test results are excluded from development comparisons and model selection.
-
-The selection implementation prevents accidental overwriting of an existing selection record.
-
-Reduced representations considered for deployment require comparable tuning evidence and the corresponding fitted transformation pipeline and metadata.
-
-## 12. Outstanding Risks
-
-| Risk | Required mitigation |
-|---|---|
-| Retrospective booking attributes | Document prediction-time assumptions and limitations |
-| Historical guest information | Ensure historical counts exclude the current booking outcome |
-| Inconsistent partition usage | Verify canonical row identities and checksums |
-| Global preprocessing | Fit every transformation within the appropriate training boundary |
-| Incomplete experiment records | Require matching CV and validation results |
-| Repeated validation-driven changes | Follow the predefined experimental protocol |
-| Premature final-test access | Keep the final-test lock enabled |
-| Clustering-to-supervised leakage | Prevent unauthorized sharing of fitted full-data transformations |
-| Reduced-model deployment | Verify tuning evidence, fitted reducers and artifact metadata |
-
-## 13. Outstanding Integration Verification
-
-The following checks remain necessary before final model selection and deployment:
-
-1. Integrate the approved classification implementation.
-2. Verify all required baseline and tuned experiment records.
-3. Complete the dimensionality reduction comparisons.
-4. Verify fitted pipeline artifacts and associated metadata.
-5. Review all task-specific training and final-evaluation entry points.
-6. Confirm that frozen selections cannot be altered by later
+Supporting comparison and task-specific reports: `docs/report_sections/evaluation_dimensionality_reduction.md`, `docs/report_sections/experimental_protocol.md`, and `docs/report_sections/clustering.md`.

@@ -62,8 +62,14 @@ def evaluate_full_kmeans(config: dict) -> dict:
 
             records.append(record)
 
-    if not records:
-        raise ValueError("Common-sample results are missing.")
+    if len(records) != 6:
+        raise ValueError("Expected six common-sample results.")
+
+    if any(
+        record["preprocessing"] != "schema_v1:adjusted:dense"
+        for record in records
+    ):
+        raise ValueError("Common-sample preprocessing mismatch.")
 
     # Train on all eligible bookings.
     result = fit_full_kmeans(config)
@@ -129,7 +135,7 @@ def evaluate_full_kmeans(config: dict) -> dict:
         "model": "kmeans",
         "configuration": "tuned",
         "representation": "original",
-        "preprocessing": "schema_v1:scaled:dense",
+        "preprocessing": "schema_v1:adjusted:dense",
         "parameters": model.get_params(),
         "evaluation_split": "cluster_full",
         "metrics": metrics,
@@ -177,6 +183,7 @@ def evaluate_full_kmeans(config: dict) -> dict:
     summary = {
         "algorithm": "kmeans",
         "configuration": "tuned",
+        "preprocessing": "schema_v1:adjusted:dense",
         "training_scope": "full_data",
         "evaluation_scope": "fixed_common_sample",
         "training_rows": len(full_labels),
