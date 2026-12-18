@@ -1,0 +1,18 @@
+{
+  "task": "regression",
+  "status": "completed",
+  "model": "random_forest",
+  "configuration": "tuned",
+  "representation": "original",
+  "split": "test",
+  "test_rows": 8015,
+  "split_hash": "48c94477bf56ce246d372cf80f73ec4f911017e6b7eed12bd24c53d8a1539fcd",
+  "metrics": {
+    "mae": 10.561914557642096,
+    "mse": 334.6222845205262,
+    "rmse": 18.292683906975657,
+    "r2": 0.8141950278334827
+  },
+  "artifact": "artifacts/regression/final_pipeline.joblib",
+  "test_evaluated": true
+}
