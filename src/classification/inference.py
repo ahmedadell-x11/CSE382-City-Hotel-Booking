@@ -12,7 +12,7 @@ import pandas as pd
 from src.app.input_validation import validate_booking
 from src.classification.models import MODEL_CLASSES
 from src.utils.config import PROJECT_ROOT
-
+from src.app.artifact_verification import verify_artifact
 
 DEFAULT_MODEL_PATH = (
     PROJECT_ROOT / "artifacts" / "classification" / "best_pipeline.joblib"
@@ -51,7 +51,8 @@ def predict_cancellation(
     if not metadata_file.is_file():
         raise FileNotFoundError(f"Classification metadata is missing: {metadata_file}")
 
-    metadata = json.loads(metadata_file.read_text(encoding="utf-8"))
+    metadata = verify_artifact(model_file, metadata_file, "classification")
+    
     if (
         not isinstance(metadata, dict)
         or metadata.get("schema_version") != 1

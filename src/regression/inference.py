@@ -8,7 +8,7 @@ import pandas as pd
 
 from src.app.input_validation import validate_booking
 from src.utils.config import PROJECT_ROOT
-
+from src.app.artifact_verification import verify_artifact
 
 DEFAULT_MODEL_PATH = (
     PROJECT_ROOT / "artifacts" / "regression" / "best_pipeline.joblib"
@@ -45,7 +45,8 @@ def predict_adr(
             f"Final regression model is missing: {path}"
         )
 
-    pipeline = joblib.load(path)
+    verify_artifact(path, path.with_name("metadata.json"), "regression")
+    pipeline = joblib.load(path)   
 
     if list(pipeline.named_steps) != ["preprocess", "model"]:
         raise ValueError("Unexpected final regression pipeline structure.")

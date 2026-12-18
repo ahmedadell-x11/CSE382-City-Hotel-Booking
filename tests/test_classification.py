@@ -4,6 +4,7 @@ from copy import deepcopy
 
 import numpy as np
 import pytest
+import hashlib
 
 from src.classification.models import get_model
 from src.classification.train import train_model
@@ -389,6 +390,7 @@ def test_predict_cancellation_returns_class_and_probability(
             {
                 "schema_version": 1,
                 "task": "classification",
+                "artifact_sha256": hashlib.sha256(b"fake model").hexdigest(),
                 "target": "IsCanceled",
                 "selected": {
                     "model": "random_forest",
@@ -495,6 +497,7 @@ def test_predict_cancellation_rejects_mismatched_artifact(
             {
                 "schema_version": 1,
                 "task": "classification",
+                "artifact_sha256": hashlib.sha256(b"fake model").hexdigest(),
                 "target": "IsCanceled",
                 "selected": selected,
                 "classes": [0, 1],

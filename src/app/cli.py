@@ -465,9 +465,6 @@ def run_compare(config_path, task):
 
 
 def run_predict(task, input_path=None):
-    if task != "regression":
-        raise ValueError("Classification prediction is not connected yet.")
-
     path = Path(input_path) if input_path else PROJECT_ROOT / "examples/booking.json"
 
     with path.open(encoding="utf-8-sig") as file:
@@ -476,17 +473,31 @@ def run_predict(task, input_path=None):
     if not isinstance(booking, dict):
         raise ValueError("Booking must be a JSON object.")
 
-    from src.regression.inference import predict_adr
+    if task == "regression":
+        from src.regression.inference import predict_adr
 
-    adr = predict_adr(booking)
+        adr = predict_adr(booking)
 
-    if adr < 0:
-        print("Warning: predicted ADR is negative.", file=sys.stderr)
+        if adr < 0:
+            print("Warning: predicted ADR is negative.", file=sys.stderr)
 
-    print(json.dumps({
-        "task": task,
-        "predicted_adr": adr,
-    }, indent=2))
+        print(json.dumps({
+            "task": task,
+            "predicted_adr": adr,
+        }, indent=2))
+
+    elif task == "classification":
+        from src.classification.inference import predict_cancellation
+
+        result = predict_cancellation(booking)
+
+        print(json.dumps({
+            "task": task,
+            **result,
+        }, indent=2))
+
+    else:
+        raise ValueError("Unsupported prediction task.")
     
 
 # Read the command entered by the user
