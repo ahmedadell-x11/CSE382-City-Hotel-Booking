@@ -295,3 +295,32 @@ def test_tuned_parameters_recorded(config):
 
     assert result["configuration"] == "tuned"
     assert result["evaluation_split"] == "validation"
+
+
+def test_tuning_stops_when_selection_is_frozen(tmp_path, monkeypatch):
+    """Do not load data or search after classification selection is frozen."""
+
+    from scripts import run_classification_tuning as tuning
+
+    output_dir = tmp_path / "outputs" / "classification"
+    output_dir.mkdir(parents=True)
+    (output_dir / "selection.json").write_text("{}", encoding="utf-8")
+
+    config = {
+        "evaluation": {"final_test_locked": True},
+        "paths": {"outputs": "outputs"},
+    }
+    monkeypatch.setattr(tuning, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(tuning, "load_config_for_tasks", lambda tasks: config)
+
+    def unexpected_call(*args, **kwargs):
+        pytest.fail("Tuning continued after selection was frozen")
+
+    monkeypatch.setattr(tuning, "get_task_data", unexpected_call)
+    monkeypatch.setattr(tuning, "load_splits", unexpected_call)
+    monkeypatch.setattr(tuning, "get_model", unexpected_call)
+    monkeypatch.setattr(tuning, "run_search", unexpected_call)
+    monkeypatch.setattr(tuning, "train_model", unexpected_call)
+
+    with pytest.raises(PermissionError, match="selection is frozen"):
+        tuning.run_model_tuning("logistic_regression")

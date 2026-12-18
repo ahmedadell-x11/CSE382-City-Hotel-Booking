@@ -52,7 +52,19 @@ def run_model_tuning(model_name):
     if config["evaluation"]["final_test_locked"] is not True:
         raise ValueError("Final test partition must remain locked.")
 
+    output_directory = (
+        PROJECT_ROOT
+        / config["paths"]["outputs"]
+        / "classification"
+    )
+    if (output_directory / "selection.json").exists():
+        raise PermissionError(
+            "Classification selection is frozen; tuning cannot modify evidence."
+        )
+
     settings = config["task_settings"]["classification"]
+
+
 
     X, y = get_task_data("classification", "train", config)
     saved = load_splits(config)
