@@ -1,9 +1,13 @@
 """Integration tests for persistent reduction experiments."""
 
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
+
+from scripts.run_reduced_tuning import _publish_evidence
 
 from src.features.persistence import (
     run_and_persist_baselines,
@@ -332,6 +336,84 @@ class TestReductionPersistence(unittest.TestCase):
                 ".csv.lock"
             ).exists()
         )
+
+    def test_csv_publish_failure_restores_existing_search_json(self):
+
+        directory = self.path.parent
+        directory.mkdir(parents=True, exist_ok=True)
+
+        search_path = directory / "search_results.json"
+        staged_search = directory / "staged_search.json"
+        staged_results = directory / "staged_results.csv"
+
+        previous = b'[{"existing": true}]\n'
+        search_path.write_bytes(previous)
+        staged_search.write_text('[{"new": true}]\n')
+        staged_results.write_text("new results\n")
+
+        real_replace = os.replace
+
+        def fail_results(source, destination):
+            if Path(destination) == self.path:
+                raise OSError("CSV publish failed")
+            real_replace(source, destination)
+
+        with patch(
+            "scripts.run_reduced_tuning.os.replace",
+            side_effect=fail_results,
+        ):
+            with self.assertRaisesRegex(
+                OSError,
+                "CSV publish failed",
+            ):
+                _publish_evidence(
+                    staged_search,
+                    search_path,
+                    staged_results,
+                    self.path,
+                    previous,
+                )
+
+        self.assertEqual(search_path.read_bytes(), previous)
+        self.assertFalse(self.path.exists())
+
+    def test_csv_publish_failure_removes_new_search_json(self):
+
+        directory = self.path.parent
+        directory.mkdir(parents=True, exist_ok=True)
+
+        search_path = directory / "search_results.json"
+        staged_search = directory / "staged_search.json"
+        staged_results = directory / "staged_results.csv"
+
+        staged_search.write_text('[{"new": true}]\n')
+        staged_results.write_text("new results\n")
+
+        real_replace = os.replace
+
+        def fail_results(source, destination):
+            if Path(destination) == self.path:
+                raise OSError("CSV publish failed")
+            real_replace(source, destination)
+
+        with patch(
+            "scripts.run_reduced_tuning.os.replace",
+            side_effect=fail_results,
+        ):
+            with self.assertRaisesRegex(
+                OSError,
+                "CSV publish failed",
+            ):
+                _publish_evidence(
+                    staged_search,
+                    search_path,
+                    staged_results,
+                    self.path,
+                    None,
+                )
+
+        self.assertFalse(search_path.exists())
+        self.assertFalse(self.path.exists())
 
 
 if __name__ == "__main__":
