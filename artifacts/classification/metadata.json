@@ -1,4 +1,5 @@
 {
+  "artifact_sha256": "C15BBC912101BFB16B9DD803D09458F2CACBBBAA8BF2B31F616C0BEEC867990E",
   "classes": [
     0,
     1
@@ -41,6 +42,6 @@
   "sklearn_version": "1.5.2",
   "target": "IsCanceled",
   "task": "classification",
-  "test_evaluated": false,
+  "test_evaluated": true,
   "training_rows": 45413
 }
