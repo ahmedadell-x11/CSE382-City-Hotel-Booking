@@ -60,8 +60,10 @@ def build_parser():
     cluster.add_argument(
     "--algorithm",
     required=True,
-    choices=["kmeans", "gmm", "agglomerative"]
+    choices=["kmeans", "gmm", "agglomerative", "all"]
     )
+    cluster.add_argument("--optimize", action="store_true")
+
     # Add comparison command
     compare = commands.add_parser("compare")
 
@@ -82,9 +84,8 @@ def build_parser():
     predict.add_argument(
         "--task",
         required=True,
-        choices=["regression", "classification"]
+        choices=["regression", "classification", "all"]
 )
-
     predict.add_argument("--input")
 
     # Tune models
@@ -160,26 +161,27 @@ def run_prepare(config_path):
 
 # Run the requested baseline model
 def run_train(config_path, task, model):
-    if task == "regression" and model == "ridge":
-        config = load_config_for_tasks(
-            ["regression"], path=config_path
-        )
+    config = load_config_for_tasks([task], path=config_path)
 
-        run_baseline(config)
-        print("Ridge baseline completed.")
+    if task == "regression":
+        from src.regression.baseline import run_all_baselines
+
+        run_all_baselines(
+            config,
+            model_names=None if model == "all" else [model],
+        )
 
     elif task == "classification":
-        config = load_config_for_tasks(
-            ["classification"], path=config_path
+        from scripts.run_classification_baselines import main
+
+        main(
+            config=config,
+            model=None if model == "all" else model,
         )
 
-        from scripts.run_classification_baselines import main as run_classification_baselines
-
-        run_classification_baselines(config=config, model=model)
-
     else:
-        raise ValueError("Unsupported task or model.")
-        
+        raise ValueError("Unsupported training task.")
+           
 # Read previously saved clustering results
 def load_cluster_results(path):
     if not path.exists():
@@ -464,11 +466,37 @@ def run_compare(config_path, task):
     ].to_string(index=False))
 
 
-def run_predict(task, input_path=None):
-    path = Path(input_path) if input_path else PROJECT_ROOT / "examples/booking.json"
+def read_booking():
+    from src.app.input_validation import (
+        EXPECTED_FEATURES,
+        SUPERVISED_NUMERIC_FEATURES,
+        validate_booking,
+    )
 
-    with path.open(encoding="utf-8-sig") as file:
-        booking = json.load(file)
+    booking = {}
+
+    for feature in EXPECTED_FEATURES:
+        value = input(f"{feature}: ").strip()
+
+        if value == "":
+            booking[feature] = None
+        elif feature in SUPERVISED_NUMERIC_FEATURES:
+            booking[feature] = float(value)
+        else:
+            booking[feature] = value
+
+    validate_booking(booking, list(EXPECTED_FEATURES))
+    return booking
+
+
+def run_predict(task, input_path=None):
+    if input_path:
+        path = Path(input_path)
+
+        with path.open(encoding="utf-8-sig") as file:
+            booking = json.load(file)
+    else:
+        booking = read_booking()
 
     if not isinstance(booking, dict):
         raise ValueError("Booking must be a JSON object.")
@@ -496,9 +524,164 @@ def run_predict(task, input_path=None):
             **result,
         }, indent=2))
 
+    elif task == "all":
+        from src.regression.inference import predict_adr
+        from src.classification.inference import predict_cancellation
+
+        adr = predict_adr(booking)
+        cancellation = predict_cancellation(booking)
+
+        print(json.dumps({
+            "predicted_adr": adr,
+            **cancellation,
+        }, indent=2))
+
     else:
         raise ValueError("Unsupported prediction task.")
+
+def run_artifacts():
+    from src.app.artifact_verification import verify_artifact
+
+    for task in ["regression", "classification"]:
+        folder = PROJECT_ROOT / "artifacts" / task
+
+        verify_artifact(
+            folder / "best_pipeline.joblib",
+            folder / "metadata.json",
+            task,
+        )
+        print(f"{task} artifact verified.")
+
+    folder = PROJECT_ROOT / "artifacts" / "clustering"
+
+    with (folder / "SHA256SUMS.txt").open() as file:
+        for line in file:
+            expected, filename = line.strip().split()
+
+            with (folder / filename).open("rb") as model:
+                actual = hashlib.file_digest(model, "sha256").hexdigest()
+
+            if actual != expected:
+                raise ValueError(f"Checksum mismatch: {filename}")
+
+            print(f"{filename} verified.")
+
+def run_tune(config_path, task, model):
+    config = load_config_for_tasks([task], path=config_path)
+
+    if task == "regression":
+        from src.regression.tune_experiments import run_tuned_experiments
+
+        run_tuned_experiments(
+            config,
+            model_names=None if model == "all" else [model],
+        )
+
+    elif task == "classification":
+        from scripts.run_classification_tuning import (
+            MODEL_METHODS,
+            run_model_tuning,
+        )
+
+        models = list(MODEL_METHODS) if model == "all" else [model]
+
+        for name in models:
+            run_model_tuning(name, config=config)
+
+def run_freeze(config_path, task):
+    config = load_config_for_tasks(
+        [task, "dimensionality_reduction"],
+        path=config_path,
+    )
+
+    if task == "regression":
+        from src.regression.finalization import freeze_regression_with_manifest
+
+        selection = freeze_regression_with_manifest(config)
+
+    else:
+        from src.evaluation.comparison import freeze_selection
+
+        selection = freeze_selection(task, config)
+
+    print(json.dumps(selection, indent=2))
+
+def run_reduce(config_path, method):
+    from src.features.experiments import EXPERIMENTS, run_task_experiments
+    from src.features.persistence import run_and_persist_baselines
+
+    tasks = ["classification"] if method == "lda" else [
+        "regression", "classification"
+    ]
+
+    config = load_config_for_tasks(
+        tasks + ["dimensionality_reduction"],
+        path=config_path,
+    )
+
+    representations = {
+        task: tuple(
+            r for r in EXPERIMENTS[task]
+            if method == "all" or r in {"original", method}
+        )
+        for task in tasks
+    }
+
+    def run(task, config):
+        return run_task_experiments(
+            task, config, representations[task]
+        )
+
+    run_and_persist_baselines(
+        tasks,
+        config,
+        runner=run,
+        representations=representations,
+    )
+
+def run_evaluate(config_path, task, final_test=False):
+    config = load_config_for_tasks([task], path=config_path)
+
+    output_dir = (
+        PROJECT_ROOT / config["paths"]["outputs"] / task
+    )
+
+    if final_test:
+        if task == "classification":
+            from src.app.artifact_verification import verify_artifact
+            from src.classification.finalization import (
+                evaluate_frozen_classifier_on_test,
+            )
+
+            folder = PROJECT_ROOT / config["paths"]["artifacts"] / task
+
+            verify_artifact(
+                folder / "best_pipeline.joblib",
+                folder / "metadata.json",
+                task,
+            )
+
+            result = evaluate_frozen_classifier_on_test(
+                config, authorized=True
+            )
+            print(json.dumps(result, indent=2))
+            return
+
+        from src.regression.final_evaluation import evaluate_once
+
+        result = evaluate_once(config)
+        print(json.dumps(result, indent=2))
+        return
     
+    for filename in ["selection.json", "final_test_evaluation.json"]:
+        path = output_dir / filename
+
+        if path.exists():
+            with path.open(encoding="utf-8-sig") as file:
+                result = json.load(file)
+
+            print(json.dumps(result, indent=2))
+
 
 # Read the command entered by the user
 # Read and execute the selected command
@@ -516,8 +699,26 @@ def main():
         run_train(args.config, args.task, args.model)
 
     elif args.command == "cluster":
-        run_cluster(args.config, args.algorithm)
+        if args.optimize and args.algorithm != "all":
+            parser.error("Use --algorithm all with --optimize.")
 
+        algorithms = (
+            ["kmeans", "gmm", "agglomerative"]
+            if args.algorithm == "all"
+            else [args.algorithm]
+        )
+
+        for algorithm in algorithms:
+            run_cluster(args.config, algorithm)
+
+        if args.optimize:
+            from src.clustering.optimize import run_optimization
+
+            config = load_config_for_tasks(
+                ["clustering"], path=args.config
+            )
+            run_optimization(config)
+            
     elif args.command == "compare":
         run_compare(args.config, args.task)
 
@@ -527,5 +728,32 @@ def main():
         except (ValueError, OSError, ImportError) as error:
             parser.error(str(error))
 
-    elif args.command in ["tune", "reduce", "freeze", "evaluate", "artifacts"]:
-        parser.error(f"{args.command} will be connected in Milestone 2.")
+    elif args.command == "artifacts":
+        if args.check:
+            run_artifacts()
+        else:
+            parser.error("Use artifacts --check.")
+
+    elif args.command == "tune":
+        try:
+            run_tune(args.config, args.task, args.model)
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
+
+    elif args.command == "freeze":
+        try:
+            run_freeze(args.config, args.task)
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
+
+    elif args.command == "reduce":
+        try:
+            run_reduce(args.config, args.method)
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
+
+    elif args.command == "evaluate":
+        try:
+            run_evaluate(args.config, args.task, args.final_test)
+        except (ValueError, OSError) as error:
+            parser.error(str(error))

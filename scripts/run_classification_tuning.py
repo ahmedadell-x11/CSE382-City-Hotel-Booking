@@ -44,11 +44,12 @@ def load_existing_results(path):
     return records
 
 
-def run_model_tuning(model_name):
+def run_model_tuning(model_name, config=None):
     """Tune, evaluate, and save one classification model."""
 
-    config = load_config_for_tasks(["classification"])
-
+    if config is None:
+        config = load_config_for_tasks(["classification"])
+        
     if config["evaluation"]["final_test_locked"] is not True:
         raise ValueError("Final test partition must remain locked.")
 
