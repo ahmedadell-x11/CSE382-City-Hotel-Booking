@@ -1,6 +1,7 @@
 ﻿"""Tests for the validated regression application adapter."""
 
 import json
+import hashlib
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -27,6 +28,11 @@ def booking():
 def fake_model(tmp_path, monkeypatch):
     path = tmp_path / "final_pipeline.joblib"
     path.write_bytes(b"test fixture")
+    metadata = {
+    "task": "regression",
+    "artifact_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+}
+    (path.parent / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
 
     class FakePipeline:
         def __init__(self):
@@ -104,3 +110,10 @@ def test_rejects_empty_batch(fake_model):
     path, _ = fake_model
     with pytest.raises(ValueError):
         inference.predict_adr([], path)
+
+def test_rejects_tampered_model(booking, fake_model):
+    path, _ = fake_model
+    path.write_bytes(b"modified model")
+
+    with pytest.raises(ValueError, match="checksum mismatch"):
+        inference.predict_adr(booking, path)

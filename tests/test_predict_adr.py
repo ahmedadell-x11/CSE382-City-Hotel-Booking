@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-
+import hashlib
 from scripts import predict_adr as cli
 
 
@@ -24,6 +24,13 @@ def booking():
 def setup_predictor(tmp_path, monkeypatch):
     model = tmp_path / "model.joblib"
     model.write_bytes(b"fixture")
+    metadata = {
+    "task": "regression",
+    "artifact_sha256": hashlib.sha256(model.read_bytes()).hexdigest(),
+}
+    (tmp_path / "metadata.json").write_text(
+        json.dumps(metadata), encoding="utf-8"
+    )
 
     from src.regression import inference
     from src.app.input_validation import EXPECTED_FEATURES

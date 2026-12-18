@@ -362,3 +362,86 @@ def test_cluster_matches_official_adjusted_results(tmp_path, monkeypatch):
     assert before == {
         p.name: p.read_bytes() for p in destination.iterdir()
     }
+
+
+def test_regression_prediction(tmp_path, monkeypatch, capsys):
+    import sys
+    from types import ModuleType
+
+    booking = {"example": 1}
+
+    path = tmp_path / "booking.json"
+    path.write_text(json.dumps(booking), encoding="utf-8")
+
+    inference = ModuleType("src.regression.inference")
+    inference.predict_adr = Mock(return_value=119.53)
+
+    monkeypatch.setitem(
+        sys.modules, "src.regression.inference", inference
+    )
+
+    cli.run_predict("regression", path)
+
+    inference.predict_adr.assert_called_once_with(booking)
+
+    output = json.loads(capsys.readouterr().out)
+
+    assert output["task"] == "regression"
+    assert output["predicted_adr"] == 119.53
+
+def test_predict_rejects_non_object_json(tmp_path):
+    path = tmp_path / "booking.json"
+    path.write_text("[]", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="JSON object"):
+        cli.run_predict("regression", path)
+
+
+def test_predict_rejects_invalid_json(tmp_path):
+    path = tmp_path / "booking.json"
+    path.write_text("{invalid", encoding="utf-8")
+
+    with pytest.raises(json.JSONDecodeError):
+        cli.run_predict("regression", path)
+
+
+def test_predict_missing_input(tmp_path, monkeypatch, capsys):
+    import sys
+
+    monkeypatch.setattr(sys, "argv", [
+        "main.py", "predict", "--task", "regression",
+        "--input", str(tmp_path / "missing.json"),
+    ])
+
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+
+    assert error.value.code == 2
+    assert "error:" in capsys.readouterr().err
+
+
+def test_predict_missing_model(tmp_path, monkeypatch, capsys):
+    import sys
+    from types import ModuleType
+
+    path = tmp_path / "booking.json"
+    path.write_text('{"example": 1}', encoding="utf-8")
+
+    inference = ModuleType("src.regression.inference")
+    inference.predict_adr = Mock(
+        side_effect=FileNotFoundError("Model is missing")
+    )
+
+    monkeypatch.setitem(
+        sys.modules, "src.regression.inference", inference
+    )
+    monkeypatch.setattr(sys, "argv", [
+        "main.py", "predict", "--task", "regression",
+        "--input", str(path),
+    ])
+
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+
+    assert error.value.code == 2
+    assert "Model is missing" in capsys.readouterr().err
