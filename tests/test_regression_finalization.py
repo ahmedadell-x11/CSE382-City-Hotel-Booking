@@ -430,7 +430,7 @@ def test_final_fit_saves_and_reloads_synthetic_pipeline(
     assert destination == (
         tmp_path / "artifacts"
         / "regression"
-        / "best_pipeline.joblib"
+        / "final_pipeline.joblib"
     )
 
     assert destination.is_file()
@@ -482,7 +482,7 @@ def test_final_fit_rejects_missing_frozen_selection(
     assert not (
         tmp_path / "artifacts"
         / "regression"
-        / "best_pipeline.joblib"
+        / "final_pipeline.joblib"
     ).exists()
 
 
@@ -511,7 +511,7 @@ def test_final_fit_serialization_failure_cleans_up(
 
     directory = tmp_path / "artifacts" / "regression"
 
-    assert not (directory / "best_pipeline.joblib").exists()
+    assert not (directory / "final_pipeline.joblib").exists()
     assert not list(directory.glob(".final_pipeline_*.joblib.tmp"))
 
 
@@ -539,7 +539,7 @@ def test_final_fit_reload_failure_cleans_up(
 
     directory = tmp_path / "artifacts" / "regression"
 
-    assert not (directory / "best_pipeline.joblib").exists()
+    assert not (directory / "final_pipeline.joblib").exists()
     assert not list(directory.glob(".final_pipeline_*.joblib.tmp"))
 
 
@@ -576,7 +576,7 @@ def test_final_fit_never_deletes_competing_artifact(
         monkeypatch.setattr(os, "link", original_link)
 
     directory = tmp_path / "artifacts" / "regression"
-    destination = directory / "best_pipeline.joblib"
+    destination = directory / "final_pipeline.joblib"
 
     assert destination.read_bytes() == competing_content
 
@@ -614,7 +614,7 @@ def test_final_fit_refuses_missing_manifest(
     assert not (
         tmp_path / "artifacts"
         / "regression"
-        / "best_pipeline.joblib"
+        / "final_pipeline.joblib"
     ).exists()
 
 
@@ -938,3 +938,132 @@ def test_frozen_manifest_rejects_content_tampering_after_crlf_conversion(
 
     with pytest.raises(ValueError, match="checksum mismatch"):
         finalization.verify_regression_evidence_manifest(config)
+
+
+def test_finalization_to_handbook_export_contract(
+    tmp_path, monkeypatch, config, selection
+):
+    """Synthetic finalization -> export; no official model or test access."""
+    import csv
+    import hashlib
+    import json
+
+    from scripts import export_regression_contract as exporter
+
+    calls = setup_synthetic_final_fit(
+        tmp_path, monkeypatch, config, selection
+    )
+
+    # Exercise the actual finalization function using synthetic data.
+    legacy = finalization.fit_and_save_selected_regression(
+        config, authorized=True
+    )
+
+    assert legacy.name == "final_pipeline.joblib"
+    assert legacy.is_file()
+    assert calls == ["verify", "manifest", "build", "data"]
+
+    original_digest = hashlib.sha256(
+        legacy.read_bytes()
+    ).hexdigest()
+
+    output = tmp_path / "outputs" / "regression"
+    output.mkdir(parents=True, exist_ok=True)
+
+    selected = selection["selected"]
+
+    (output / "selection.json").write_text(
+        json.dumps(selection), encoding="utf-8"
+    )
+
+    synthetic_metrics = {
+        "mae": 1.0,
+        "mse": 2.0,
+        "rmse": 2.0 ** 0.5,
+        "r2": 0.8,
+    }
+
+    (output / "final_test_evaluation.json").write_text(
+        json.dumps({
+            "task": "regression",
+            "status": "completed",
+            "model": selected["model"],
+            "configuration": selected["configuration"],
+            "representation": selected["representation"],
+            "split": "test",
+            "test_rows": 2,
+            "split_hash": "a" * 64,
+            "metrics": synthetic_metrics,
+            "artifact": "artifacts/regression/final_pipeline.joblib",
+            "test_evaluated": True,
+        }),
+        encoding="utf-8",
+    )
+
+    with (output / "results.csv").open(
+        "w", encoding="utf-8", newline=""
+    ) as stream:
+        writer = csv.DictWriter(stream, fieldnames=[
+            "model", "configuration", "representation",
+            "evaluation_split", "metrics",
+        ])
+        writer.writeheader()
+        writer.writerow({
+            "model": selected["model"],
+            "configuration": selected["configuration"],
+            "representation": selected["representation"],
+            "evaluation_split": "validation",
+            "metrics": json.dumps(synthetic_metrics),
+        })
+
+    # Use the synthetic workspace while retaining the real exporter logic.
+    monkeypatch.setattr(exporter, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(
+        exporter, "load_config_for_tasks",
+        lambda tasks: config,
+    )
+    monkeypatch.setattr(
+        exporter, "verify_frozen_selection",
+        lambda received: selection,
+    )
+    monkeypatch.setattr(
+        exporter, "verify_regression_evidence_manifest",
+        lambda received: {"task": "regression"},
+    )
+    monkeypatch.setattr(
+        exporter.subprocess, "check_output",
+        lambda *args, **kwargs: "b" * 40,
+    )
+
+    exporter.main()
+
+    destination = (
+        tmp_path / "artifacts" / "regression"
+        / "best_pipeline.joblib"
+    )
+    metadata_path = destination.parent / "metadata.json"
+
+    assert destination.is_file()
+    assert metadata_path.is_file()
+
+    assert hashlib.sha256(
+        destination.read_bytes()
+    ).hexdigest() == original_digest
+
+    assert hashlib.sha256(
+        legacy.read_bytes()
+    ).hexdigest() == original_digest
+
+    metadata = json.loads(
+        metadata_path.read_text(encoding="utf-8")
+    )
+
+    assert metadata["artifact_sha256"] == original_digest
+    assert metadata["model_name"] == selected["model"]
+    assert metadata["best_params"] == selected["params"]
+    assert metadata["test_metrics"] == synthetic_metrics
+    assert metadata["training_commit"] == "b" * 40
+
+    # The exporter must refuse to overwrite an existing export.
+    with pytest.raises(FileExistsError):
+        exporter.main()

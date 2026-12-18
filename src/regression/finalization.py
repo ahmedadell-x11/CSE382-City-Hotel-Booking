@@ -287,7 +287,7 @@ def fit_and_save_selected_regression(
         PROJECT_ROOT
         / config["paths"]["artifacts"]
         / "regression"
-        / "best_pipeline.joblib"
+        / "final_pipeline.joblib"
     ).resolve()
 
     if artifact_path.exists():

@@ -120,3 +120,25 @@ reproducibility procedure when no local artifact exists.
 
 Hala owns connecting the shared application loader and verifying
 artifact hash, package versions and schema before inference.
+
+
+## Finalization-to-export regeneration sequence
+
+The regression finalization function retains its original output contract:
+`artifacts/regression/final_pipeline.joblib`.
+
+After authorized finalization, the handbook exporter reads that artifact
+and creates `artifacts/regression/best_pipeline.joblib` plus `metadata.json`:
+
+    python -m scripts.export_regression_contract
+
+The exporter verifies frozen selection and evidence, uses the existing
+official evaluation record, checks artifact hashes, and never retrains
+or repeats held-out test evaluation.
+
+The exporter refuses to overwrite existing files. For a clean
+regeneration, all prerequisites must be present and finalization must
+be explicitly authorized under the original frozen protocol.
+
+For the existing project, reuse the already trained and verified local
+artifacts. Do not rerun finalization or final-test evaluation.
