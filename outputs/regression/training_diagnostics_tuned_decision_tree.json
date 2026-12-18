@@ -1,0 +1,44 @@
+{
+  "cv_aggregation": "arithmetic_mean_of_fold_metrics",
+  "cv_folds": 5,
+  "cv_runtime_definition": "sum_of_fold_fit_seconds",
+  "final_test_locked": true,
+  "purpose": "training_diagnostics_only",
+  "target": "ADR",
+  "training_result": {
+    "configuration": "tuned",
+    "evaluation_split": "train",
+    "experiment_id": "regression:decision_tree:tuned:original:train:supervised",
+    "metrics": {
+      "mae": 10.078579201930598,
+      "mse": 935.498990837669,
+      "r2": 0.6316143765407765,
+      "rmse": 30.585927987191578
+    },
+    "model": "decision_tree",
+    "parameters": {
+      "ccp_alpha": 0.0,
+      "criterion": "squared_error",
+      "max_depth": 20,
+      "max_features": null,
+      "max_leaf_nodes": null,
+      "min_impurity_decrease": 0.0,
+      "min_samples_leaf": 5,
+      "min_samples_split": 2,
+      "min_weight_fraction_leaf": 0.0,
+      "monotonic_cst": null,
+      "random_state": 42,
+      "splitter": "best"
+    },
+    "preprocessing": "schema_v1:unscaled:sparse",
+    "representation": "original",
+    "sample_id": "supervised",
+    "seed": 42,
+    "split_hash": "48c94477bf56ce246d372cf80f73ec4f911017e6b7eed12bd24c53d8a1539fcd",
+    "task": "regression",
+    "training_time": 1.4799982999993517
+  },
+  "training_runtime_definition": "full_pipeline_fit_seconds",
+  "training_samples": 37399,
+  "validation_samples": 8014
+}

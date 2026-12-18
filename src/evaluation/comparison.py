@@ -982,7 +982,7 @@ def freeze_selection(task: str, config: dict) -> dict:
             if representation == "original":
                 continue
 
-            
+
             if (
                     configuration != "tuned"
                     or representation not in verified_representations

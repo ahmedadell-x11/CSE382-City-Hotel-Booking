@@ -551,3 +551,27 @@ The final README will include:
 - Locations of evaluation results and figures.
 - The submitted Git revision.
 - Final project integration status.
+
+
+## Regression Inference and Reproducibility
+
+The selected ADR prediction model is a tuned Random Forest,
+trained on the canonical training and validation partitions.
+
+Official held-out test results:
+- MAE: 10.56
+- RMSE: 18.29
+- R2: 0.8142
+
+To predict ADR for a sample booking:
+
+    python -m scripts.predict_adr --input examples/adr_booking_example.json
+
+The saved pipeline is expected at
+`artifacts/regression/final_pipeline.joblib`.
+
+For reproducibility, input validation, model reconstruction,
+and testing instructions, see
+[Regression Reproducibility](docs/regression_reproducibility.md).
+
+The trained model is stored locally and excluded from Git.
