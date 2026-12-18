@@ -5,6 +5,7 @@ import math
 import os
 import shutil
 import tempfile
+import sys
 from pathlib import Path
 from src.utils.config import load_config_for_tasks, PROJECT_ROOT
 from src.data.loader import load_data
@@ -463,6 +464,31 @@ def run_compare(config_path, task):
     ].to_string(index=False))
 
 
+def run_predict(task, input_path=None):
+    if task != "regression":
+        raise ValueError("Classification prediction is not connected yet.")
+
+    path = Path(input_path) if input_path else PROJECT_ROOT / "examples/booking.json"
+
+    with path.open(encoding="utf-8-sig") as file:
+        booking = json.load(file)
+
+    if not isinstance(booking, dict):
+        raise ValueError("Booking must be a JSON object.")
+
+    from src.regression.inference import predict_adr
+
+    adr = predict_adr(booking)
+
+    if adr < 0:
+        print("Warning: predicted ADR is negative.", file=sys.stderr)
+
+    print(json.dumps({
+        "task": task,
+        "predicted_adr": adr,
+    }, indent=2))
+    
+
 # Read the command entered by the user
 # Read and execute the selected command
 def main():
@@ -485,7 +511,10 @@ def main():
         run_compare(args.config, args.task)
 
     elif args.command == "predict":
-        parser.error("Prediction will be available in Milestone 2.")
+        try:
+            run_predict(args.task, args.input)
+        except (ValueError, OSError, ImportError) as error:
+            parser.error(str(error))
 
     elif args.command in ["tune", "reduce", "freeze", "evaluate", "artifacts"]:
         parser.error(f"{args.command} will be connected in Milestone 2.")
