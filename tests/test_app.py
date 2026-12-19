@@ -231,13 +231,15 @@ def test_cluster_publish_failure_rolls_back(cluster_case, monkeypatch):
 
 
 # Check that unsupported clustering options are rejected
-def test_cluster_rejects_all():
+def test_cluster_accepts_all():
     parser = build_parser()
 
-    with pytest.raises(SystemExit) as error:
-        parser.parse_args(["cluster", "--algorithm", "all"])
+    args = parser.parse_args([
+        "cluster", "--algorithm", "all", "--optimize"
+    ])
 
-    assert error.value.code == 2
+    assert args.algorithm == "all"
+    assert args.optimize is True
 
 
 # Check that compare uses the shared comparison function
@@ -445,3 +447,40 @@ def test_predict_missing_model(tmp_path, monkeypatch, capsys):
 
     assert error.value.code == 2
     assert "Model is missing" in capsys.readouterr().err
+
+def test_interactive_booking(monkeypatch):
+    path = Path(__file__).resolve().parents[1] / "examples/booking.json"
+    booking = json.loads(path.read_text(encoding="utf-8-sig"))
+
+    booking["LeadTime"] = 72
+
+    answers = iter(str(booking[f]) for f in EXPECTED_FEATURES)
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+
+    result = cli.read_booking()
+
+    assert result["LeadTime"] == 72
+    assert len(result) == 18
+
+def test_predict_all(monkeypatch, capsys):
+    from src.regression import inference as regression
+    from src.classification import inference as classification
+
+    monkeypatch.setattr(regression, "predict_adr", lambda booking: 150.0)
+    monkeypatch.setattr(
+        classification,
+        "predict_cancellation",
+        lambda booking: {
+            "prediction": 0,
+            "cancellation_probability": 0.4,
+        },
+    )
+
+    path = Path(__file__).resolve().parents[1] / "examples/booking.json"
+    cli.run_predict("all", path)
+
+    result = json.loads(capsys.readouterr().out)
+
+    assert result["predicted_adr"] == 150.0
+    assert result["prediction"] == 0
+    assert result["cancellation_probability"] == 0.4
