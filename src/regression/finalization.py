@@ -248,6 +248,11 @@ def verify_frozen_selection(config: dict) -> dict:
 
     return selection
 
+def regression_artifact_sha256(path):
+    import hashlib
+
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
 
 def fit_and_save_selected_regression(
     config: dict,
@@ -357,7 +362,11 @@ def fit_and_save_selected_regression(
         # A hard-link creation is exclusive: unlike os.replace(),
         # this operation cannot overwrite an existing final artifact.
         os.link(temporary_path, artifact_path)
+        checksum_path = artifact_path.with_suffix(".sha256")
 
+        with checksum_path.open("x", encoding="utf-8") as file:
+            file.write(regression_artifact_sha256(artifact_path))
+            
     finally:
         # Only remove the temporary file owned by this invocation.
         # Never remove or overwrite the final destination.

@@ -15,6 +15,7 @@ from src.app.input_validation import EXPECTED_FEATURES
 from src.regression.finalization import (
     verify_frozen_selection,
     verify_regression_evidence_manifest,
+    regression_artifact_sha256,
 )
 from src.utils.config import PROJECT_ROOT, load_config_for_tasks
 
@@ -127,7 +128,13 @@ def main():
     ):
         versions[package] = importlib.metadata.version(package)
 
-    original_hash = digest(legacy_path)
+    checksum_path = legacy_path.with_suffix(".sha256")
+    expected_hash = checksum_path.read_text(encoding="utf-8").strip()
+
+    original_hash = regression_artifact_sha256(legacy_path)
+
+    if original_hash != expected_hash:
+        raise ValueError("Regression artifact checksum mismatch.")
 
     try:
         # Exclusive creation prevents accidental replacement.

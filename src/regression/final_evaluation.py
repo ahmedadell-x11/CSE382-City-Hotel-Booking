@@ -1,7 +1,11 @@
 import json
 import joblib
 
-from src.app.artifact_verification import verify_artifact
+from src.regression.finalization import (
+    verify_frozen_selection,
+    verify_regression_evidence_manifest,
+    regression_artifact_sha256,
+)
 from src.utils.config import PROJECT_ROOT
 from src.data.splits import get_task_data, load_splits
 from src.evaluation.metrics import regression_metrics
@@ -31,16 +35,18 @@ def evaluate_once(config):
 
     model_path = (
         PROJECT_ROOT / config["paths"]["artifacts"]
-        / "regression/best_pipeline.joblib"
+        / "regression/final_pipeline.joblib"
     )
-    metadata_path = model_path.with_name("metadata.json")
 
     if not model_path.is_file():
         raise FileNotFoundError("Finalized regression pipeline is missing.")
 
-    verify_artifact(model_path, metadata_path, "regression")
+    checksum_path = model_path.with_suffix(".sha256")
+    expected = checksum_path.read_text(encoding="utf-8").strip()
 
-    verify_artifact(model_path, metadata_path, "regression")
+    if regression_artifact_sha256(model_path) != expected:
+        raise ValueError("Regression artifact checksum mismatch.")
+
     pipeline = joblib.load(model_path)
     selected = selection["selected"]
 

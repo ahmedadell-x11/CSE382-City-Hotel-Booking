@@ -15,15 +15,15 @@ def setup_test(tmp_path, monkeypatch):
     folder = tmp_path / "artifacts" / "regression"
     folder.mkdir(parents=True)
 
-    model = folder / "best_pipeline.joblib"
+    model = folder / "final_pipeline.joblib"
     model.write_bytes(b"fake model")
 
-    metadata = {
-        "task": "regression",
-        "artifact_sha256": hashlib.sha256(b"fake model").hexdigest(),
-    }
+    checksum_path = model.with_suffix(".sha256")
 
-    (folder / "metadata.json").write_text(json.dumps(metadata))
+    checksum_path.write_text(
+        hashlib.sha256(b"fake model").hexdigest(),
+        encoding="utf-8",
+    )
 
     output = tmp_path / "outputs" / "regression"
     output.mkdir(parents=True)
@@ -111,3 +111,81 @@ def test_preserves_completed_result(setup_test):
         evaluation.evaluate_once(config)
 
     assert path.read_text() == original
+
+def test_evaluation_then_export(setup_test, tmp_path, monkeypatch):
+    from scripts import export_regression_contract as exporter
+    import csv
+
+    config, model, output = setup_test
+
+    selected = {
+        "model": "random_forest",
+        "configuration": "tuned",
+        "representation": "original",
+        "params": {"n_estimators": 2},
+    }
+
+    metrics = {
+        "mae": 0.0,
+        "mse": 0.0,
+        "rmse": 0.0,
+        "r2": 1.0,
+    }
+
+    monkeypatch.setattr(
+        evaluation, "regression_metrics", lambda *args: metrics
+    )
+    monkeypatch.setattr(exporter, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(exporter, "load_config_for_tasks", lambda *args: config)
+    monkeypatch.setattr(exporter, "verify_frozen_selection", lambda _: None)
+    monkeypatch.setattr(
+        exporter, "verify_regression_evidence_manifest", lambda _: None
+    )
+    monkeypatch.setattr(
+        exporter.subprocess, "check_output", lambda *args, **kwargs: "a" * 40
+    )
+    monkeypatch.setattr(
+        exporter.importlib.metadata, "version", lambda _: "test"
+    )
+
+    (output / "selection.json").write_text(
+        json.dumps({"selected": selected}), encoding="utf-8"
+    )
+
+    with (output / "results.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as file:
+        writer = csv.DictWriter(
+            file,
+            fieldnames=[
+                "model", "configuration", "representation",
+                "evaluation_split", "metrics",
+            ],
+        )
+        writer.writeheader()
+        writer.writerow({
+            "model": selected["model"],
+            "configuration": selected["configuration"],
+            "representation": selected["representation"],
+            "evaluation_split": "validation",
+            "metrics": json.dumps(metrics),
+        })
+
+    # Export must wait for the evaluation result.
+    with pytest.raises(FileNotFoundError):
+        exporter.main()
+
+    # Evaluate synthetic data, then export.
+    evaluation.evaluate_once(config)
+    exporter.main()
+
+    exported = model.with_name("best_pipeline.joblib")
+    metadata = json.loads(
+        model.with_name("metadata.json").read_text(encoding="utf-8")
+    )
+
+    assert exported.read_bytes() == model.read_bytes()
+    assert metadata["artifact_sha256"] == hashlib.sha256(
+        model.read_bytes()
+    ).hexdigest()
+    
