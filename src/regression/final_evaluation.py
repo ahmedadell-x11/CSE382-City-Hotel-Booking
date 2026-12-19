@@ -1,7 +1,7 @@
 import json
-
 import joblib
 
+from src.app.artifact_verification import verify_artifact
 from src.utils.config import PROJECT_ROOT
 from src.data.splits import get_task_data, load_splits
 from src.evaluation.metrics import regression_metrics
@@ -31,12 +31,16 @@ def evaluate_once(config):
 
     model_path = (
         PROJECT_ROOT / config["paths"]["artifacts"]
-        / "regression/final_pipeline.joblib"
+        / "regression/best_pipeline.joblib"
     )
+    metadata_path = model_path.with_name("metadata.json")
 
     if not model_path.is_file():
         raise FileNotFoundError("Finalized regression pipeline is missing.")
 
+    verify_artifact(model_path, metadata_path, "regression")
+
+    verify_artifact(model_path, metadata_path, "regression")
     pipeline = joblib.load(model_path)
     selected = selection["selected"]
 
@@ -71,6 +75,8 @@ def evaluate_once(config):
     result = {
         "status": "completed",
         "task": "regression",
+        "split": "test",
+        "test_rows": len(y),
         **{k: selected[k] for k in
            ["model", "configuration", "representation"]},
         "test_evaluated": True,
