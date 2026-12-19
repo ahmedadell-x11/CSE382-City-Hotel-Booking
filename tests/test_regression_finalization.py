@@ -1067,3 +1067,77 @@ def test_finalization_to_handbook_export_contract(
     # The exporter must refuse to overwrite an existing export.
     with pytest.raises(FileExistsError):
         exporter.main()
+
+def test_checksum_write_failure_leaves_no_published_model(
+    tmp_path, monkeypatch
+):
+    import joblib
+    import numpy as np
+    import pandas as pd
+    from pathlib import Path
+    from src.data import splits
+
+    monkeypatch.setattr(finalization, "PROJECT_ROOT", tmp_path)
+
+    monkeypatch.setattr(
+        finalization,
+        "verify_frozen_selection",
+        lambda config: {"test_evaluated": False},
+    )
+    monkeypatch.setattr(
+        finalization,
+        "verify_regression_evidence_manifest",
+        lambda config: None,
+    )
+
+    class FakePipeline:
+        def fit(self, X, y):
+            return self
+
+        def predict(self, X):
+            return np.zeros(len(X))
+
+    pipeline = FakePipeline()
+
+    monkeypatch.setattr(
+        finalization, "build_selected_pipeline",
+        lambda selection, config: pipeline,
+    )
+    monkeypatch.setattr(
+        splits, "get_task_data",
+        lambda *args: (pd.DataFrame({"x": [1, 2]}), [1, 2]),
+    )
+    monkeypatch.setattr(
+        joblib, "dump",
+        lambda model, file: file.write(b"fake model"),
+    )
+    monkeypatch.setattr(joblib, "load", lambda path: pipeline)
+
+    folder = tmp_path / "artifacts" / "regression"
+    folder.mkdir(parents=True)
+
+    existing = folder / "existing.txt"
+    existing.write_text("keep me", encoding="utf-8")
+
+    original_write = Path.write_text
+
+    def fail_checksum_write(path, *args, **kwargs):
+        if path.suffix == ".sha256":
+            raise OSError("Simulated checksum write failure")
+        return original_write(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", fail_checksum_write)
+
+    config = {
+        "evaluation": {"final_test_locked": True},
+        "paths": {"artifacts": "artifacts"},
+    }
+
+    with pytest.raises(OSError, match="checksum write failure"):
+        finalization.fit_and_save_selected_regression(
+            config, authorized=True
+        )
+
+    assert not (folder / "final_pipeline.joblib").exists()
+    assert not (folder / "final_pipeline.sha256").exists()
+    assert existing.read_text(encoding="utf-8") == "keep me"

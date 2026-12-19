@@ -361,12 +361,23 @@ def fit_and_save_selected_regression(
 
         # A hard-link creation is exclusive: unlike os.replace(),
         # this operation cannot overwrite an existing final artifact.
-        os.link(temporary_path, artifact_path)
         checksum_path = artifact_path.with_suffix(".sha256")
 
-        with checksum_path.open("x", encoding="utf-8") as file:
-            file.write(regression_artifact_sha256(artifact_path))
-            
+        with tempfile.TemporaryDirectory(dir=artifact_path.parent) as staging:
+            staged_checksum = Path(staging) / "checksum.sha256"
+            staged_checksum.write_text(
+                regression_artifact_sha256(temporary_path),
+                encoding="utf-8",
+            )
+
+            os.link(temporary_path, artifact_path)
+
+            try:
+                os.link(staged_checksum, checksum_path)
+            except OSError:
+                artifact_path.unlink()
+                raise
+                
     finally:
         # Only remove the temporary file owned by this invocation.
         # Never remove or overwrite the final destination.
