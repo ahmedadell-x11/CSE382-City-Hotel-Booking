@@ -536,6 +536,8 @@ def _verify_search_evidence(
     representation,
     pair,
     config,
+    *,
+    require_grid=True,
 ):
     """Verify tuning evidence for a supervised candidate."""
 
@@ -578,6 +580,13 @@ def _verify_search_evidence(
         and record.get("representation") == representation
     ]
 
+    if not matching:
+
+        raise ValueError(
+            f"Missing tuning evidence for "
+            f"{model}/{representation}: {path}."
+        )
+
     if len(matching) != 1:
 
         raise ValueError(
@@ -615,12 +624,18 @@ def _verify_search_evidence(
             "Incorrect tuning optimization metric."
         )
 
-    # Both reference models use Grid Search.
+    # Reference-model comparisons require the complete grid.
 
-    if evidence["method"] != "grid":
+    if require_grid and evidence["method"] != "grid":
 
         raise ValueError(
             "Reference models require Grid Search."
+        )
+
+    if evidence["method"] not in {"grid", "random"}:
+
+        raise ValueError(
+            "Unsupported supervised search method."
         )
 
     approved_space = (
@@ -642,7 +657,7 @@ def _verify_search_evidence(
             "Tuning search space differs from approved configuration."
         )
 
-    # Every configured grid candidate must appear exactly once.
+    # Every recorded candidate must be configured and unique.
 
     remaining_candidates = list(
         ParameterGrid(approved_space)
@@ -680,11 +695,24 @@ def _verify_search_evidence(
                     ),
                 )
 
-    if remaining_candidates:
+    if evidence["method"] == "grid" and remaining_candidates:
 
         raise ValueError(
             "Incomplete tuning candidate grid."
         )
+
+    if evidence["method"] == "random":
+
+        expected = min(
+            config["evaluation"]["search_iterations"],
+            len(list(ParameterGrid(approved_space))),
+        )
+
+        if len(evidence["candidates"]) != expected:
+
+            raise ValueError(
+                "Random search candidate count differs from policy."
+            )
 
     # Verify that evaluation uses the search winner.
 
@@ -717,6 +745,52 @@ def _verify_search_evidence(
         )
 
     return evidence
+
+
+def _verify_ordinary_tuning_evidence(
+    task,
+    pairs,
+    config,
+):
+    """Verify every tuned original-feature candidate before selection."""
+
+    reference = (
+        "ridge"
+        if task == "regression"
+        else "logistic_regression"
+    )
+
+    for model in MODEL_IDS[task]:
+
+        baseline_key = (
+            task,
+            model,
+            "baseline",
+            "original",
+        )
+
+        tuned_key = (
+            task,
+            model,
+            "tuned",
+            "original",
+        )
+
+        evidence = _verify_search_evidence(
+            task,
+            task,
+            model,
+            "original",
+            pairs[tuned_key],
+            config,
+            require_grid=model == reference,
+        )
+
+        _verify_fixed_parameters(
+            pairs[baseline_key],
+            pairs[tuned_key],
+            evidence["search_space"],
+        )
 
 
 def _verify_fixed_parameters(
@@ -958,6 +1032,14 @@ def freeze_selection(task: str, config: dict) -> dict:
             f"Missing required development configurations: "
             f"{sorted(missing)}."
         )
+
+    # Tuned ordinary candidates also require verified search evidence.
+
+    _verify_ordinary_tuning_evidence(
+        task,
+        pairs,
+        config,
+    )
 
     # R1: A tuned CSV record alone is not enough.
     # Validate actual comparable tuning evidence first.

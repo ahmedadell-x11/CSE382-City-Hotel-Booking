@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from sklearn.model_selection import ParameterGrid
+
 from src.evaluation.comparison import (
     compare_results,
     freeze_selection,
@@ -56,12 +58,32 @@ def config(tmp_path):
         "evaluation": {
             "final_test_locked": True,
             "cv_folds": 5,
+            "search_iterations": 1,
         },
         "task_settings": {
             "regression": {
                 "search_spaces": {
+                    "decision_tree": {
+                        "max_depth": [20],
+                    },
+                    "random_forest": {
+                        "n_estimators": [200],
+                    },
                     "ridge": {
                         "alpha": [0.1, 1.0],
+                    },
+                },
+            },
+            "classification": {
+                "search_spaces": {
+                    "decision_tree": {
+                        "max_depth": [20],
+                    },
+                    "logistic_regression": {
+                        "C": [0.1, 1.0],
+                    },
+                    "random_forest": {
+                        "n_estimators": [200],
                     },
                 },
             },
@@ -176,6 +198,86 @@ def directory(config, task):
     )
 
 
+BEST_PARAMS = {
+    "regression": {
+        "decision_tree": {"max_depth": 20},
+        "random_forest": {"n_estimators": 200},
+        "ridge": {"alpha": 1.0},
+    },
+    "classification": {
+        "decision_tree": {"max_depth": 20},
+        "logistic_regression": {"C": 1.0},
+        "random_forest": {"n_estimators": 200},
+    },
+}
+
+
+def write_ordinary_search_evidence(config, task, cv_scores):
+    """Write valid search evidence for every ordinary tuned model."""
+
+    criterion = "mae" if task == "regression" else "f1"
+    reference = (
+        "ridge"
+        if task == "regression"
+        else "logistic_regression"
+    )
+
+    searches = []
+
+    for model in sorted(MODEL_IDS[task]):
+
+        space = config["task_settings"][task][
+            "search_spaces"
+        ][model]
+
+        best = BEST_PARAMS[task][model]
+        grid = list(ParameterGrid(space))
+        method = "grid" if model == reference else "random"
+
+        candidates = grid if method == "grid" else [best]
+        best_score = cv_scores[model]
+
+        def score(parameters):
+            if parameters == best:
+                return best_score
+            return (
+                best_score + 1.0
+                if task == "regression"
+                else best_score - 0.1
+            )
+
+        searches.append({
+            "task": task,
+            "model": model,
+            "representation": "original",
+            "method": method,
+            "search_space": space,
+            "optimization_metric": criterion,
+            "best_params": best,
+            "best_cv_score": best_score,
+            "fit_seconds": 0.2,
+            "split_hash": HASH,
+            "candidates": [
+                {
+                    "params": parameters,
+                    "mean_score": score(parameters),
+                    "std_score": 0.0,
+                    "fold_scores": [score(parameters)] * 5,
+                    "fit_seconds": 0.1,
+                    "status": "ok",
+                    "reason": None,
+                }
+                for parameters in candidates
+            ],
+        })
+
+    write_search_results(
+        task,
+        searches,
+        config,
+    )
+
+
 def complete_regression(
     config,
     scores=None,
@@ -208,9 +310,8 @@ def complete_regression(
                     cv=cv,
                     validation=val,
                     params=(
-                        {"alpha": 1.0}
-                        if model == "ridge"
-                        and configuration == "tuned"
+                        BEST_PARAMS["regression"][model]
+                        if configuration == "tuned"
                         else None
                     ),
                 )
@@ -231,6 +332,18 @@ def complete_regression(
         "regression",
         rows,
         config,
+    )
+
+    write_ordinary_search_evidence(
+        config,
+        "regression",
+        {
+            model: scores.get(
+                (model, "tuned"),
+                (10.0, 10.0),
+            )[0]
+            for model in MODEL_IDS["regression"]
+        },
     )
 
     reduced = (
@@ -384,11 +497,32 @@ def write_ridge_search_evidence(
 
     # Use the actual shared experiment logger.
 
+    search_path = (
+        directory(config, "regression")
+        / "search_results.json"
+    )
+
+    ordinary = [
+        record
+        for record in json.loads(
+            search_path.read_text(encoding="utf-8")
+        )
+        if record["model"] != "ridge"
+    ]
+
     if fault != "missing_original":
 
         write_search_results(
             "regression",
-            [original],
+            ordinary + [original],
+            config,
+        )
+
+    else:
+
+        write_search_results(
+            "regression",
+            ordinary,
             config,
         )
 
@@ -915,6 +1049,45 @@ def test_freeze_requires_all_configurations(config):
     ).exists()
 
 
+def test_freeze_requires_ordinary_tuning_evidence(config):
+
+    complete_regression(config)
+
+    path = (
+        directory(config, "regression")
+        / "search_results.json"
+    )
+
+    searches = json.loads(
+        path.read_text(encoding="utf-8")
+    )
+
+    write_search_results(
+        "regression",
+        [
+            search
+            for search in searches
+            if search["model"] != "decision_tree"
+        ],
+        config,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="decision_tree/original",
+    ):
+
+        freeze_selection(
+            "regression",
+            config,
+        )
+
+    assert not (
+        directory(config, "regression")
+        / "selection.json"
+    ).exists()
+
+
 def test_freeze_never_overwrites(config):
 
     complete_regression(config)
@@ -1068,12 +1241,26 @@ def test_classification_freeze_maximizes_f1(config):
                 configuration,
                 cv=0.6,
                 validation=val,
+                params=(
+                    BEST_PARAMS["classification"][model]
+                    if configuration == "tuned"
+                    else None
+                ),
             )
 
     write_results(
         "classification",
         rows,
         config,
+    )
+
+    write_ordinary_search_evidence(
+        config,
+        "classification",
+        {
+            model: 0.6
+            for model in MODEL_IDS["classification"]
+        },
     )
 
     reduced = [
