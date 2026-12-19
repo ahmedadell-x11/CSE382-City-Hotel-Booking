@@ -2,8 +2,8 @@
 
 **Project:** CSE382 — City Hotel Booking Demand
 **Reviewer:** Mohammed Hassan Mohammed
-**Evidence reviewed:** merged repository state at `origin/develop` `cf263e6` plus local PCA/LDA work
-**Status:** Evidence and code review complete; fitted-artifact and metadata-owner handoffs remain open.
+**Evidence reviewed:** integrated repository through `origin/develop` `aaf22f3` and saved PCA/LDA evidence
+**Status:** Evidence and code review complete; local fitted-artifact verification remains open.
 
 ## Scope and evidence inventory
 
@@ -36,14 +36,14 @@ The clustering searches and outputs preserve the common 5,000-row comparison sam
 
 The saved regression final-test record reports 8,015 rows, canonical split hash and `test_evaluated: true`. The frozen `outputs/regression/selection.json` intentionally retains `test_evaluated: false` as pre-evaluation selection evidence. These flags describe different workflow stages. Mokhtar confirmed this contract; the selection file must remain unchanged.
 
-The classification selection and final-test record both say `test_evaluated: true`, but `artifacts/classification/metadata.json` says `false`. Fawzy/model owner should correct or regenerate only the stale metadata through the documented artifact handoff, while preserving the selection and test record. Regression metadata has no equivalent false status field.
+The classification selection, final-test record and updated artifact metadata now all say `test_evaluated: true`. Hala's integrated application verifies the selected artifact checksum before prediction. Regression metadata has no equivalent status field.
 
-Both artifact metadata files include selected model identity, feature schema and canonical split hash; classification also records classes and threshold 0.5. The fitted `.joblib` files are absent from this checkout, so this audit cannot independently compare their checksums or smoke-test inference. Mokhtar reports that the handbook-required `artifacts/regression/best_pipeline.joblib` has been exported locally and its SHA-256 matches committed regression metadata. The regression artifact remains intentionally outside Git. Hala needs access to that exact exported file for the application handoff; the classification owner must likewise provide its selected fitted pipeline and matching metadata.
+Both artifact metadata files include selected model identity, feature schema and canonical split hash; classification also records classes and threshold 0.5. The fitted `.joblib` files are absent from this checkout, so this audit cannot independently compare their checksums or smoke-test inference. Mokhtar reports that the handbook-required `artifacts/regression/best_pipeline.joblib` has been exported locally and its SHA-256 matches committed regression metadata. The regression artifact remains intentionally outside Git. The model owners and Hala must make the matching local fitted files available for the live demonstration.
 
 ## Audit result
 
 **PASS:** saved evidence identity/pair/search checks; controlled PCA/LDA protocol; selection/test separation; documented clustering stability rationale.
-**WARNING:** classification artifact metadata retains a stale `test_evaluated` flag; fitted pipelines are unavailable in this checkout for independent inference validation.
+**WARNING:** fitted pipelines are unavailable in this checkout for independent inference validation.
 **LIMITATION:** retrospective source records cannot establish the exact feature values available at booking creation.
 
 Supporting comparison and task-specific reports: `docs/report_sections/evaluation_dimensionality_reduction.md`, `docs/report_sections/experimental_protocol.md`, and `docs/report_sections/clustering.md`.
