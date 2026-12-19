@@ -7,7 +7,7 @@ import math
 
 import pandas as pd
 
-from sklearn.model_selection import ParameterGrid
+from sklearn.model_selection import ParameterGrid, ParameterSampler
 
 from src.tuning.experiment_logger import (
     METRIC_KEYS,
@@ -703,6 +703,9 @@ def _verify_search_evidence(
 
     if evidence["method"] == "random":
 
+        if config["project"]["random_state"] != 42:
+            raise ValueError("Random search requires seed 42.")
+
         expected = min(
             config["evaluation"]["search_iterations"],
             len(list(ParameterGrid(approved_space))),
@@ -712,6 +715,21 @@ def _verify_search_evidence(
 
             raise ValueError(
                 "Random search candidate count differs from policy."
+            )
+
+        sampled = list(
+            ParameterSampler(
+                approved_space,
+                n_iter=expected,
+                random_state=config["project"]["random_state"],
+            )
+        )
+
+        if [
+            candidate["params"] for candidate in evidence["candidates"]
+        ] != sampled:
+            raise ValueError(
+                "Random search candidates differ from the saved seed."
             )
 
     # Verify that evaluation uses the search winner.

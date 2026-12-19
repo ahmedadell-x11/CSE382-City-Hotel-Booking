@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from sklearn.model_selection import ParameterGrid
+from sklearn.model_selection import ParameterGrid, ParameterSampler
 
 from src.evaluation.comparison import (
     compare_results,
@@ -49,6 +49,9 @@ def config(tmp_path):
     )
 
     return {
+        "project": {
+            "random_state": 42,
+        },
         "paths": {
             "outputs": str(tmp_path / "outputs"),
         },
@@ -1085,6 +1088,31 @@ def test_freeze_requires_ordinary_tuning_evidence(config):
     assert not (
         directory(config, "regression")
         / "selection.json"
+    ).exists()
+
+
+def test_freeze_rejects_candidate_outside_seeded_random_sample(config):
+    """An in-grid candidate must also belong to the actual search draw."""
+
+    space = {"max_depth": [20, 30]}
+    config["task_settings"]["regression"]["search_spaces"][
+        "decision_tree"
+    ] = space
+
+    assert list(ParameterSampler(
+        space, n_iter=1, random_state=42,
+    )) == [{"max_depth": 30}]
+
+    complete_regression(config)
+
+    with pytest.raises(
+        ValueError,
+        match="Random search candidates differ from the saved seed",
+    ):
+        freeze_selection("regression", config)
+
+    assert not (
+        directory(config, "regression") / "selection.json"
     ).exists()
 
 
