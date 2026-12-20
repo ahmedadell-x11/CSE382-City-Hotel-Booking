@@ -1,0 +1,59 @@
+
+project:
+  name: city_hotel_booking
+  random_state: 42
+  schema_version: 1
+
+data:
+  path: data/raw/H2.csv
+  expected_rows: 79330
+  expected_columns: 31
+  dataset: H2
+
+split:
+  strategy: stratified_random
+  train: 0.70
+  validation: 0.15
+  test: 0.15
+  directory: data/splits
+  stratify: IsCanceled
+  duplicate_policy: drop_exact
+
+preprocessing:
+  numeric_imputation: median
+  categorical_imputation: missing_token
+  missing_token: __MISSING__
+  categorical_encoding: onehot
+  unknown_categories: ignore
+  numeric_scaling: standard
+  rare_category_min_frequency: 10
+
+tasks:
+  regression:
+    target: ADR
+    config: config/regression.yaml
+
+  classification:
+    target: IsCanceled
+    config: config/classification.yaml
+
+  clustering:
+    target: null
+    config: config/clustering.yaml
+
+  dimensionality_reduction:
+    config: config/dimensionality_reduction.yaml
+
+evaluation:
+  cv_folds: 5
+  regression_selection_metric: mae
+  classification_selection_metric: f1
+  clustering_selection_metric: silhouette
+  final_test_locked: true
+  n_jobs: 2
+  search_iterations: 12
+
+paths:
+  artifacts: artifacts
+  outputs: outputs
+  reports: reports

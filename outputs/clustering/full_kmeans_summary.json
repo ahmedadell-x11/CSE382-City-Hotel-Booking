@@ -1,0 +1,41 @@
+{
+  "algorithm": "kmeans",
+  "configuration": "tuned",
+  "evaluation_rows": 5000,
+  "evaluation_scope": "fixed_common_sample",
+  "full_cluster_sizes": {
+    "0": 4700,
+    "1": 12132,
+    "2": 9112,
+    "3": 20103,
+    "4": 7381
+  },
+  "parameters": {
+    "algorithm": "lloyd",
+    "copy_x": true,
+    "init": "random",
+    "max_iter": 300,
+    "n_clusters": 5,
+    "n_init": 10,
+    "random_state": 42,
+    "tol": 0.0001,
+    "verbose": 0
+  },
+  "preprocessing": "schema_v1:adjusted:dense",
+  "sample_metrics": {
+    "cluster_sizes": {
+      "0": 464,
+      "1": 1116,
+      "2": 859,
+      "3": 1904,
+      "4": 657
+    },
+    "davies_bouldin": 1.8618644986326167,
+    "n_clusters": 5,
+    "silhouette": 0.14136296159013215
+  },
+  "split_hash": "27999229766a75c1d0a9c99b8626b942acf7c2b237c1cda3e6a51712070c7fa9",
+  "training_rows": 53428,
+  "training_scope": "full_data",
+  "training_time": 0.6576996999999665
+}

@@ -1,0 +1,2656 @@
+[
+  {
+    "best_cv_score": 0.31436189658203323,
+    "best_params": {
+      "linkage": "complete",
+      "metric": "manhattan",
+      "n_clusters": 2
+    },
+    "candidates": [
+      {
+        "fit_seconds": 0.9337870999997904,
+        "fold_scores": [],
+        "mean_score": 0.2572069551900566,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4549,
+            "1": 451
+          },
+          "davies_bouldin": 1.5661355022576549,
+          "n_clusters": 2,
+          "silhouette": 0.2572069551900566
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "euclidean",
+          "n_clusters": 2
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9404446999999436,
+        "fold_scores": [],
+        "mean_score": 0.16264601390122327,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 3645,
+            "1": 451,
+            "2": 904
+          },
+          "davies_bouldin": 1.881439042150805,
+          "n_clusters": 3,
+          "silhouette": 0.16264601390122327
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "euclidean",
+          "n_clusters": 3
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9043025000000853,
+        "fold_scores": [],
+        "mean_score": 0.15185863880248887,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 3311,
+            "1": 334,
+            "2": 904,
+            "3": 451
+          },
+          "davies_bouldin": 1.831514105219984,
+          "n_clusters": 4,
+          "silhouette": 0.15185863880248887
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "euclidean",
+          "n_clusters": 4
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.8659721000001355,
+        "fold_scores": [],
+        "mean_score": 0.13119652056399983,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 2866,
+            "1": 334,
+            "2": 904,
+            "3": 451,
+            "4": 445
+          },
+          "davies_bouldin": 1.8743298102058454,
+          "n_clusters": 5,
+          "silhouette": 0.13119652056399983
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "euclidean",
+          "n_clusters": 5
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9228769000001193,
+        "fold_scores": [],
+        "mean_score": 0.129958781284717,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 2498,
+            "1": 334,
+            "2": 904,
+            "3": 451,
+            "4": 445,
+            "5": 368
+          },
+          "davies_bouldin": 1.9156928654711802,
+          "n_clusters": 6,
+          "silhouette": 0.129958781284717
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "euclidean",
+          "n_clusters": 6
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9860338999999385,
+        "fold_scores": [],
+        "mean_score": 0.09401793556722772,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 904,
+            "1": 334,
+            "2": 1636,
+            "3": 451,
+            "4": 445,
+            "5": 368,
+            "6": 336,
+            "7": 526
+          },
+          "davies_bouldin": 1.959520233514934,
+          "n_clusters": 8,
+          "silhouette": 0.09401793556722772
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "euclidean",
+          "n_clusters": 8
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 1.1032440000001316,
+        "fold_scores": [],
+        "mean_score": 0.09361961120966324,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 334,
+            "1": 451,
+            "2": 377,
+            "3": 962,
+            "4": 674,
+            "5": 368,
+            "6": 336,
+            "7": 526,
+            "8": 527,
+            "9": 445
+          },
+          "davies_bouldin": 2.0993555620074806,
+          "n_clusters": 10,
+          "silhouette": 0.09361961120966324
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "euclidean",
+          "n_clusters": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": null,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {},
+          "davies_bouldin": null,
+          "n_clusters": 0,
+          "silhouette": null
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "manhattan",
+          "n_clusters": 2
+        },
+        "reason": "Ward linkage requires Euclidean distance.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": null,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {},
+          "davies_bouldin": null,
+          "n_clusters": 0,
+          "silhouette": null
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "manhattan",
+          "n_clusters": 3
+        },
+        "reason": "Ward linkage requires Euclidean distance.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": null,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {},
+          "davies_bouldin": null,
+          "n_clusters": 0,
+          "silhouette": null
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "manhattan",
+          "n_clusters": 4
+        },
+        "reason": "Ward linkage requires Euclidean distance.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": null,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {},
+          "davies_bouldin": null,
+          "n_clusters": 0,
+          "silhouette": null
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "manhattan",
+          "n_clusters": 5
+        },
+        "reason": "Ward linkage requires Euclidean distance.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": null,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {},
+          "davies_bouldin": null,
+          "n_clusters": 0,
+          "silhouette": null
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "manhattan",
+          "n_clusters": 6
+        },
+        "reason": "Ward linkage requires Euclidean distance.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": null,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {},
+          "davies_bouldin": null,
+          "n_clusters": 0,
+          "silhouette": null
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "manhattan",
+          "n_clusters": 8
+        },
+        "reason": "Ward linkage requires Euclidean distance.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": null,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {},
+          "davies_bouldin": null,
+          "n_clusters": 0,
+          "silhouette": null
+        },
+        "params": {
+          "linkage": "ward",
+          "metric": "manhattan",
+          "n_clusters": 10
+        },
+        "reason": "Ward linkage requires Euclidean distance.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9838416000000052,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 8,
+            "1": 4992
+          },
+          "davies_bouldin": 0.6080837857790882,
+          "n_clusters": 2,
+          "silhouette": 0.6760192742382355
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "euclidean",
+          "n_clusters": 2
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 1.2650828999999248,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4992,
+            "1": 7,
+            "2": 1
+          },
+          "davies_bouldin": 0.5559661054008965,
+          "n_clusters": 3,
+          "silhouette": 0.6512326636373237
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "euclidean",
+          "n_clusters": 3
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9620363999999881,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 7,
+            "1": 4970,
+            "2": 1,
+            "3": 22
+          },
+          "davies_bouldin": 0.7171633287053633,
+          "n_clusters": 4,
+          "silhouette": 0.4292697625088885
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "euclidean",
+          "n_clusters": 4
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9106606999998803,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4970,
+            "1": 3,
+            "2": 1,
+            "3": 22,
+            "4": 4
+          },
+          "davies_bouldin": 0.7857259289381492,
+          "n_clusters": 5,
+          "silhouette": 0.42776226773615444
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "euclidean",
+          "n_clusters": 5
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.8698108999999477,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 63,
+            "1": 3,
+            "2": 4907,
+            "3": 22,
+            "4": 4,
+            "5": 1
+          },
+          "davies_bouldin": 0.9165867981788854,
+          "n_clusters": 6,
+          "silhouette": 0.35901501582892187
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "euclidean",
+          "n_clusters": 6
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.8641780000000381,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4907,
+            "1": 56,
+            "2": 7,
+            "3": 22,
+            "4": 4,
+            "5": 1,
+            "6": 2,
+            "7": 1
+          },
+          "davies_bouldin": 0.8457042656495954,
+          "n_clusters": 8,
+          "silhouette": 0.34203722096610256
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "euclidean",
+          "n_clusters": 8
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9042773000001034,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4,
+            "1": 54,
+            "2": 7,
+            "3": 8,
+            "4": 4899,
+            "5": 1,
+            "6": 2,
+            "7": 1,
+            "8": 22,
+            "9": 2
+          },
+          "davies_bouldin": 0.921097209316466,
+          "n_clusters": 10,
+          "silhouette": 0.2382531840958075
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "euclidean",
+          "n_clusters": 10
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9003677000000607,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 11,
+            "1": 4989
+          },
+          "davies_bouldin": 0.7605872938583177,
+          "n_clusters": 2,
+          "silhouette": 0.6356882400818312
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "manhattan",
+          "n_clusters": 2
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 1.0729585999999927,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4989,
+            "1": 3,
+            "2": 8
+          },
+          "davies_bouldin": 0.9765337837476511,
+          "n_clusters": 3,
+          "silhouette": 0.5959755473328346
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "manhattan",
+          "n_clusters": 3
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.992194500000096,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4988,
+            "1": 3,
+            "2": 8,
+            "3": 1
+          },
+          "davies_bouldin": 0.8550572743449231,
+          "n_clusters": 4,
+          "silhouette": 0.35891858747835287
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "manhattan",
+          "n_clusters": 4
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 1.0507396000000426,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 9,
+            "1": 3,
+            "2": 8,
+            "3": 1,
+            "4": 4979
+          },
+          "davies_bouldin": 1.1153293999724583,
+          "n_clusters": 5,
+          "silhouette": 0.33428379134960906
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "manhattan",
+          "n_clusters": 5
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 1.0221483000000262,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 3,
+            "1": 7,
+            "2": 8,
+            "3": 1,
+            "4": 4979,
+            "5": 2
+          },
+          "davies_bouldin": 1.0048690089250831,
+          "n_clusters": 6,
+          "silhouette": 0.24297438346823463
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "manhattan",
+          "n_clusters": 6
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9098271000000295,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 8,
+            "1": 4979,
+            "2": 2,
+            "3": 1,
+            "4": 2,
+            "5": 6,
+            "6": 1,
+            "7": 1
+          },
+          "davies_bouldin": 0.87597361640123,
+          "n_clusters": 8,
+          "silhouette": 0.24181053819634385
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "manhattan",
+          "n_clusters": 8
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.8865025999998579,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4929,
+            "1": 50,
+            "2": 2,
+            "3": 1,
+            "4": 7,
+            "5": 6,
+            "6": 1,
+            "7": 1,
+            "8": 1,
+            "9": 2
+          },
+          "davies_bouldin": 0.8647163082108982,
+          "n_clusters": 10,
+          "silhouette": 0.24474926199666014
+        },
+        "params": {
+          "linkage": "average",
+          "metric": "manhattan",
+          "n_clusters": 10
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.8227552999999261,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4992,
+            "1": 8
+          },
+          "davies_bouldin": 0.6080837857790882,
+          "n_clusters": 2,
+          "silhouette": 0.6760192742382355
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "euclidean",
+          "n_clusters": 2
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.918963500000018,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4849,
+            "1": 8,
+            "2": 143
+          },
+          "davies_bouldin": 1.4060986590076545,
+          "n_clusters": 3,
+          "silhouette": 0.2704622355428731
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "euclidean",
+          "n_clusters": 3
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.8293178999999782,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 8,
+            "1": 4617,
+            "2": 143,
+            "3": 232
+          },
+          "davies_bouldin": 1.3344523187675008,
+          "n_clusters": 4,
+          "silhouette": 0.2806283994513871
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "euclidean",
+          "n_clusters": 4
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.8609375999999429,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4617,
+            "1": 232,
+            "2": 143,
+            "3": 7,
+            "4": 1
+          },
+          "davies_bouldin": 1.16396344547104,
+          "n_clusters": 5,
+          "silhouette": 0.28019946725595507
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "euclidean",
+          "n_clusters": 5
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.975291900000002,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4591,
+            "1": 232,
+            "2": 143,
+            "3": 7,
+            "4": 1,
+            "5": 26
+          },
+          "davies_bouldin": 1.130550246460472,
+          "n_clusters": 6,
+          "silhouette": 0.2727879684061327
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "euclidean",
+          "n_clusters": 6
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9142567999999756,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 232,
+            "1": 25,
+            "2": 2506,
+            "3": 7,
+            "4": 1,
+            "5": 26,
+            "6": 2085,
+            "7": 118
+          },
+          "davies_bouldin": 1.9231800961119065,
+          "n_clusters": 8,
+          "silhouette": 0.04834168927435099
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "euclidean",
+          "n_clusters": 8
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9680636000000504,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 7,
+            "1": 118,
+            "2": 2506,
+            "3": 196,
+            "4": 11,
+            "5": 26,
+            "6": 2085,
+            "7": 14,
+            "8": 36,
+            "9": 1
+          },
+          "davies_bouldin": 1.7882158915929072,
+          "n_clusters": 10,
+          "silhouette": 0.04430846666279774
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "euclidean",
+          "n_clusters": 10
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.8676393999999163,
+        "fold_scores": [],
+        "mean_score": 0.31436189658203323,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 122,
+            "1": 4878
+          },
+          "davies_bouldin": 1.4325078188866283,
+          "n_clusters": 2,
+          "silhouette": 0.31436189658203323
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "manhattan",
+          "n_clusters": 2
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.8813334999999825,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4878,
+            "1": 118,
+            "2": 4
+          },
+          "davies_bouldin": 1.2261648609783438,
+          "n_clusters": 3,
+          "silhouette": 0.27875400264600775
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "manhattan",
+          "n_clusters": 3
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.8626346000000922,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4089,
+            "1": 789,
+            "2": 4,
+            "3": 118
+          },
+          "davies_bouldin": 1.8326098026244926,
+          "n_clusters": 4,
+          "silhouette": 0.11262342246790785
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "manhattan",
+          "n_clusters": 4
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.8438927999998214,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 3838,
+            "1": 789,
+            "2": 4,
+            "3": 118,
+            "4": 251
+          },
+          "davies_bouldin": 1.667228583217248,
+          "n_clusters": 5,
+          "silhouette": 0.1418709593960597
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "manhattan",
+          "n_clusters": 5
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.9316014999999425,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 789,
+            "1": 251,
+            "2": 4,
+            "3": 118,
+            "4": 1804,
+            "5": 2034
+          },
+          "davies_bouldin": 2.4034411960942634,
+          "n_clusters": 6,
+          "silhouette": 0.07280761201191153
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "manhattan",
+          "n_clusters": 6
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 1.100112099999933,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 118,
+            "1": 1804,
+            "2": 4,
+            "3": 673,
+            "4": 172,
+            "5": 2034,
+            "6": 116,
+            "7": 79
+          },
+          "davies_bouldin": 2.333994637556474,
+          "n_clusters": 8,
+          "silhouette": 0.06954928462680106
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "manhattan",
+          "n_clusters": 8
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 1.1214747999999872,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 4,
+            "1": 172,
+            "2": 2034,
+            "3": 673,
+            "4": 111,
+            "5": 1403,
+            "6": 116,
+            "7": 79,
+            "8": 7,
+            "9": 401
+          },
+          "davies_bouldin": 2.393842571667444,
+          "n_clusters": 10,
+          "silhouette": 0.06370840193218705
+        },
+        "params": {
+          "linkage": "complete",
+          "metric": "manhattan",
+          "n_clusters": 10
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      }
+    ],
+    "fit_seconds": 33.149562699999706,
+    "method": "systematic",
+    "model": "agglomerative",
+    "optimization_metric": "silhouette",
+    "representation": "original",
+    "search_space": {
+      "linkage": [
+        "ward",
+        "average",
+        "complete"
+      ],
+      "metric": [
+        "euclidean",
+        "manhattan"
+      ],
+      "n_clusters": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        10
+      ]
+    },
+    "split_hash": "27999229766a75c1d0a9c99b8626b942acf7c2b237c1cda3e6a51712070c7fa9",
+    "task": "clustering"
+  },
+  {
+    "best_cv_score": 0.16450407846272852,
+    "best_params": {
+      "covariance_type": "tied",
+      "n_components": 2,
+      "reg_covar": 0.0001
+    },
+    "candidates": [
+      {
+        "fit_seconds": 0.04709879999995792,
+        "fold_scores": [],
+        "mean_score": 0.144438805600148,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 466,
+            "1": 4534
+          },
+          "davies_bouldin": 2.544570917238048,
+          "n_clusters": 2,
+          "silhouette": 0.144438805600148
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 2,
+          "reg_covar": 1e-06
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.055092099999910715,
+        "fold_scores": [],
+        "mean_score": 0.144438805600148,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 466,
+            "1": 4534
+          },
+          "davies_bouldin": 2.544570917238048,
+          "n_clusters": 2,
+          "silhouette": 0.144438805600148
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 2,
+          "reg_covar": 0.0001
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.149411500000042,
+        "fold_scores": [],
+        "mean_score": 0.02937617067767056,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 469,
+            "1": 802,
+            "2": 3729
+          },
+          "davies_bouldin": 4.704950826131875,
+          "n_clusters": 3,
+          "silhouette": 0.02937617067767056
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 3,
+          "reg_covar": 1e-06
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.1454433000001245,
+        "fold_scores": [],
+        "mean_score": 0.029082174035051964,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 497,
+            "1": 812,
+            "2": 3691
+          },
+          "davies_bouldin": 4.805741613143103,
+          "n_clusters": 3,
+          "silhouette": 0.029082174035051964
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 3,
+          "reg_covar": 0.0001
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.10326559999998608,
+        "fold_scores": [],
+        "mean_score": 0.023236998158110395,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 385,
+            "1": 81,
+            "2": 3497,
+            "3": 1037
+          },
+          "davies_bouldin": 4.832936514098376,
+          "n_clusters": 4,
+          "silhouette": 0.023236998158110395
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 4,
+          "reg_covar": 1e-06
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.08208480000007512,
+        "fold_scores": [],
+        "mean_score": 0.03224792762377146,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 392,
+            "1": 169,
+            "2": 2922,
+            "3": 1517
+          },
+          "davies_bouldin": 4.556733156681932,
+          "n_clusters": 4,
+          "silhouette": 0.03224792762377146
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 4,
+          "reg_covar": 0.0001
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.08298059999992802,
+        "fold_scores": [],
+        "mean_score": 0.012736737047087412,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 383,
+            "1": 228,
+            "2": 2415,
+            "3": 1177,
+            "4": 797
+          },
+          "davies_bouldin": 4.250732635944223,
+          "n_clusters": 5,
+          "silhouette": 0.012736737047087412
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 5,
+          "reg_covar": 1e-06
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.1593456000000515,
+        "fold_scores": [],
+        "mean_score": 0.003756978769937284,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 455,
+            "1": 364,
+            "2": 2315,
+            "3": 1068,
+            "4": 798
+          },
+          "davies_bouldin": 4.154361944287585,
+          "n_clusters": 5,
+          "silhouette": 0.003756978769937284
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 5,
+          "reg_covar": 0.0001
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.15918009999995775,
+        "fold_scores": [],
+        "mean_score": -0.0069371173068328434,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 224,
+            "1": 551,
+            "2": 302,
+            "3": 425,
+            "4": 2114,
+            "5": 1384
+          },
+          "davies_bouldin": 4.4910204328290995,
+          "n_clusters": 6,
+          "silhouette": -0.0069371173068328434
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 6,
+          "reg_covar": 1e-06
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.13605589999997392,
+        "fold_scores": [],
+        "mean_score": -0.015445571225818076,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 400,
+            "1": 718,
+            "2": 644,
+            "3": 352,
+            "4": 573,
+            "5": 2313
+          },
+          "davies_bouldin": 5.079108278424791,
+          "n_clusters": 6,
+          "silhouette": -0.015445571225818076
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 6,
+          "reg_covar": 0.0001
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.13659849999999096,
+        "fold_scores": [],
+        "mean_score": 0.011488642994241067,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 97,
+            "1": 148,
+            "2": 385,
+            "3": 140,
+            "4": 1606,
+            "5": 2121,
+            "6": 147,
+            "7": 356
+          },
+          "davies_bouldin": 4.305593583247341,
+          "n_clusters": 8,
+          "silhouette": 0.011488642994241067
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 8,
+          "reg_covar": 1e-06
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.12468600000011065,
+        "fold_scores": [],
+        "mean_score": 0.01561568498445771,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 175,
+            "1": 161,
+            "2": 505,
+            "3": 207,
+            "4": 1621,
+            "5": 1725,
+            "6": 195,
+            "7": 411
+          },
+          "davies_bouldin": 3.442069846337871,
+          "n_clusters": 8,
+          "silhouette": 0.01561568498445771
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 8,
+          "reg_covar": 0.0001
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.12487629999986893,
+        "fold_scores": [],
+        "mean_score": 0.03447735959041954,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 163,
+            "1": 344,
+            "2": 678,
+            "3": 116,
+            "4": 1280,
+            "5": 1360,
+            "6": 172,
+            "7": 380,
+            "8": 229,
+            "9": 278
+          },
+          "davies_bouldin": 3.9966132599683726,
+          "n_clusters": 10,
+          "silhouette": 0.03447735959041954
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 10,
+          "reg_covar": 1e-06
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.16142390000004525,
+        "fold_scores": [],
+        "mean_score": 0.04767140595491503,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 183,
+            "1": 340,
+            "2": 628,
+            "3": 256,
+            "4": 1010,
+            "5": 1693,
+            "6": 165,
+            "7": 385,
+            "8": 260,
+            "9": 80
+          },
+          "davies_bouldin": 3.487543346333564,
+          "n_clusters": 10,
+          "silhouette": 0.04767140595491503
+        },
+        "params": {
+          "covariance_type": "diag",
+          "n_components": 10,
+          "reg_covar": 0.0001
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.08498069999996005,
+        "fold_scores": [],
+        "mean_score": 0.16450407846272852,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 1026,
+            "1": 3974
+          },
+          "davies_bouldin": 2.2249129096991447,
+          "n_clusters": 2,
+          "silhouette": 0.16450407846272852
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 2,
+          "reg_covar": 1e-06
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.058673800000178744,
+        "fold_scores": [],
+        "mean_score": 0.16450407846272852,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 1026,
+            "1": 3974
+          },
+          "davies_bouldin": 2.2249129096991447,
+          "n_clusters": 2,
+          "silhouette": 0.16450407846272852
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 2,
+          "reg_covar": 0.0001
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.43282859999999346,
+        "fold_scores": [],
+        "mean_score": 0.08238344743922553,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 979,
+            "1": 3506,
+            "2": 515
+          },
+          "davies_bouldin": 3.5993227009601223,
+          "n_clusters": 3,
+          "silhouette": 0.08238344743922553
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 3,
+          "reg_covar": 1e-06
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.34745569999995496,
+        "fold_scores": [],
+        "mean_score": 0.08234708158831591,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 981,
+            "1": 3504,
+            "2": 515
+          },
+          "davies_bouldin": 3.6004478484282054,
+          "n_clusters": 3,
+          "silhouette": 0.08234708158831591
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 3,
+          "reg_covar": 0.0001
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.565610500000048,
+        "fold_scores": [],
+        "mean_score": 0.08886597379640963,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 943,
+            "1": 2138,
+            "2": 634,
+            "3": 1285
+          },
+          "davies_bouldin": 3.1967728872833705,
+          "n_clusters": 4,
+          "silhouette": 0.08886597379640963
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 4,
+          "reg_covar": 1e-06
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.47062559999994846,
+        "fold_scores": [],
+        "mean_score": 0.08886597379640963,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 943,
+            "1": 2138,
+            "2": 634,
+            "3": 1285
+          },
+          "davies_bouldin": 3.1967728872833705,
+          "n_clusters": 4,
+          "silhouette": 0.08886597379640963
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 4,
+          "reg_covar": 0.0001
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.34204750000003514,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 956,
+            "1": 3162,
+            "2": 381,
+            "3": 33,
+            "4": 468
+          },
+          "davies_bouldin": 2.5904780292974054,
+          "n_clusters": 5,
+          "silhouette": 0.15114923487733703
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 5,
+          "reg_covar": 1e-06
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.3066025999999056,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 956,
+            "1": 3172,
+            "2": 371,
+            "3": 33,
+            "4": 468
+          },
+          "davies_bouldin": 2.5897064160048133,
+          "n_clusters": 5,
+          "silhouette": 0.1509601082003549
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 5,
+          "reg_covar": 0.0001
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.7395105000000513,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 320,
+            "1": 2073,
+            "2": 704,
+            "3": 32,
+            "4": 1268,
+            "5": 603
+          },
+          "davies_bouldin": 3.2820562749609414,
+          "n_clusters": 6,
+          "silhouette": 0.08274750655502086
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 6,
+          "reg_covar": 1e-06
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.7827816000001349,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 320,
+            "1": 2076,
+            "2": 703,
+            "3": 32,
+            "4": 1266,
+            "5": 603
+          },
+          "davies_bouldin": 3.28074369192803,
+          "n_clusters": 6,
+          "silhouette": 0.0828170131674241
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 6,
+          "reg_covar": 0.0001
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.44708779999996295,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 178,
+            "1": 1930,
+            "2": 28,
+            "3": 32,
+            "4": 480,
+            "5": 1347,
+            "6": 831,
+            "7": 174
+          },
+          "davies_bouldin": 2.52176138218703,
+          "n_clusters": 8,
+          "silhouette": 0.10159597836186995
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 8,
+          "reg_covar": 1e-06
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.42383990000007543,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 178,
+            "1": 1926,
+            "2": 28,
+            "3": 32,
+            "4": 482,
+            "5": 1349,
+            "6": 831,
+            "7": 174
+          },
+          "davies_bouldin": 2.523308764047905,
+          "n_clusters": 8,
+          "silhouette": 0.10161048125084572
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 8,
+          "reg_covar": 0.0001
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 1.327436999999918,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 178,
+            "1": 321,
+            "2": 28,
+            "3": 32,
+            "4": 250,
+            "5": 1844,
+            "6": 570,
+            "7": 174,
+            "8": 710,
+            "9": 893
+          },
+          "davies_bouldin": 2.705618104975742,
+          "n_clusters": 10,
+          "silhouette": 0.08543971769201399
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 10,
+          "reg_covar": 1e-06
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 1.362419700000146,
+        "fold_scores": [],
+        "mean_score": null,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 178,
+            "1": 320,
+            "2": 28,
+            "3": 32,
+            "4": 250,
+            "5": 1845,
+            "6": 568,
+            "7": 174,
+            "8": 711,
+            "9": 894
+          },
+          "davies_bouldin": 2.704278632721705,
+          "n_clusters": 10,
+          "silhouette": 0.08546967156511132
+        },
+        "params": {
+          "covariance_type": "tied",
+          "n_components": 10,
+          "reg_covar": 0.0001
+        },
+        "reason": "At least one cluster is smaller than the minimum cluster fraction.",
+        "sample_id": "common_sample",
+        "status": "failed",
+        "std_score": null
+      }
+    ],
+    "fit_seconds": 9.359444500000336,
+    "method": "systematic",
+    "model": "gmm",
+    "optimization_metric": "silhouette",
+    "representation": "original",
+    "search_space": {
+      "covariance_type": [
+        "diag",
+        "tied"
+      ],
+      "n_components": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        10
+      ],
+      "reg_covar": [
+        1e-06,
+        0.0001
+      ]
+    },
+    "split_hash": "27999229766a75c1d0a9c99b8626b942acf7c2b237c1cda3e6a51712070c7fa9",
+    "task": "clustering"
+  },
+  {
+    "best_cv_score": 0.15155297157506084,
+    "best_params": {
+      "init": "random",
+      "n_clusters": 5,
+      "n_init": 10
+    },
+    "candidates": [
+      {
+        "fit_seconds": 0.25507539999989604,
+        "fold_scores": [],
+        "mean_score": 0.12201290627550507,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 2260,
+            "1": 2740
+          },
+          "davies_bouldin": 2.5722446890009034,
+          "n_clusters": 2,
+          "silhouette": 0.12201290627550507
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 2,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.309161000000131,
+        "fold_scores": [],
+        "mean_score": 0.12194675493677637,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 2735,
+            "1": 2265
+          },
+          "davies_bouldin": 2.572610337047902,
+          "n_clusters": 2,
+          "silhouette": 0.12194675493677637
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 2,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.18919469999991634,
+        "fold_scores": [],
+        "mean_score": 0.13093087042871224,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 489,
+            "1": 2187,
+            "2": 2324
+          },
+          "davies_bouldin": 2.1044343888593158,
+          "n_clusters": 3,
+          "silhouette": 0.13093087042871224
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 3,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.3285410999999385,
+        "fold_scores": [],
+        "mean_score": 0.13093087042871224,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 489,
+            "1": 2187,
+            "2": 2324
+          },
+          "davies_bouldin": 2.1044343888593158,
+          "n_clusters": 3,
+          "silhouette": 0.13093087042871224
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 3,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.16018269999995027,
+        "fold_scores": [],
+        "mean_score": 0.15071266419774476,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 1085,
+            "1": 2559,
+            "2": 463,
+            "3": 893
+          },
+          "davies_bouldin": 1.942457651188674,
+          "n_clusters": 4,
+          "silhouette": 0.15071266419774476
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 4,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.36484199999995326,
+        "fold_scores": [],
+        "mean_score": 0.15071266419774476,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 1085,
+            "1": 2559,
+            "2": 463,
+            "3": 893
+          },
+          "davies_bouldin": 1.942457651188674,
+          "n_clusters": 4,
+          "silhouette": 0.15071266419774476
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 4,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.19093090000001212,
+        "fold_scores": [],
+        "mean_score": 0.1404011926111516,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 1902,
+            "1": 675,
+            "2": 1131,
+            "3": 843,
+            "4": 449
+          },
+          "davies_bouldin": 1.8581764360018487,
+          "n_clusters": 5,
+          "silhouette": 0.1404011926111516
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 5,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.3087041000001136,
+        "fold_scores": [],
+        "mean_score": 0.14078310492252616,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 641,
+            "1": 1155,
+            "2": 459,
+            "3": 845,
+            "4": 1900
+          },
+          "davies_bouldin": 1.8623174549607608,
+          "n_clusters": 5,
+          "silhouette": 0.14078310492252616
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 5,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.19268770000007862,
+        "fold_scores": [],
+        "mean_score": 0.1282348176019701,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 1253,
+            "1": 1455,
+            "2": 606,
+            "3": 850,
+            "4": 444,
+            "5": 392
+          },
+          "davies_bouldin": 1.8649756942769855,
+          "n_clusters": 6,
+          "silhouette": 0.1282348176019701
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 6,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.3483416000001398,
+        "fold_scores": [],
+        "mean_score": 0.12819779210492582,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 1454,
+            "1": 603,
+            "2": 444,
+            "3": 1253,
+            "4": 854,
+            "5": 392
+          },
+          "davies_bouldin": 1.8646229305705286,
+          "n_clusters": 6,
+          "silhouette": 0.12819779210492582
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 6,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.23553640000000087,
+        "fold_scores": [],
+        "mean_score": 0.11699935237164766,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 806,
+            "1": 548,
+            "2": 1092,
+            "3": 524,
+            "4": 868,
+            "5": 346,
+            "6": 434,
+            "7": 382
+          },
+          "davies_bouldin": 1.8022688630542232,
+          "n_clusters": 8,
+          "silhouette": 0.11699935237164766
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 8,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.4154460999998264,
+        "fold_scores": [],
+        "mean_score": 0.13348028656517127,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 360,
+            "1": 587,
+            "2": 1041,
+            "3": 827,
+            "4": 356,
+            "5": 377,
+            "6": 209,
+            "7": 1243
+          },
+          "davies_bouldin": 1.7383448927795473,
+          "n_clusters": 8,
+          "silhouette": 0.13348028656517127
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 8,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.2457966000001761,
+        "fold_scores": [],
+        "mean_score": 0.12401843996773167,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 583,
+            "1": 494,
+            "2": 408,
+            "3": 346,
+            "4": 365,
+            "5": 50,
+            "6": 693,
+            "7": 851,
+            "8": 423,
+            "9": 787
+          },
+          "davies_bouldin": 1.716270283545899,
+          "n_clusters": 10,
+          "silhouette": 0.12401843996773167
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 10,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.40900809999993726,
+        "fold_scores": [],
+        "mean_score": 0.1356525294123258,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 831,
+            "1": 357,
+            "2": 623,
+            "3": 409,
+            "4": 1174,
+            "5": 472,
+            "6": 509,
+            "7": 51,
+            "8": 242,
+            "9": 332
+          },
+          "davies_bouldin": 1.7406264979589134,
+          "n_clusters": 10,
+          "silhouette": 0.1356525294123258
+        },
+        "params": {
+          "init": "k-means++",
+          "n_clusters": 10,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.13801300000000083,
+        "fold_scores": [],
+        "mean_score": 0.12194675493677637,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 2265,
+            "1": 2735
+          },
+          "davies_bouldin": 2.572610337047902,
+          "n_clusters": 2,
+          "silhouette": 0.12194675493677637
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 2,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.25081749999981184,
+        "fold_scores": [],
+        "mean_score": 0.12197939713417096,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 2264,
+            "1": 2736
+          },
+          "davies_bouldin": 2.5726174464525853,
+          "n_clusters": 2,
+          "silhouette": 0.12197939713417096
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 2,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.19301229999996394,
+        "fold_scores": [],
+        "mean_score": 0.1309538710077291,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 2186,
+            "1": 2325,
+            "2": 489
+          },
+          "davies_bouldin": 2.1044340371584207,
+          "n_clusters": 3,
+          "silhouette": 0.1309538710077291
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 3,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.39828000000011343,
+        "fold_scores": [],
+        "mean_score": 0.1309538710077291,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 2186,
+            "1": 2325,
+            "2": 489
+          },
+          "davies_bouldin": 2.1044340371584207,
+          "n_clusters": 3,
+          "silhouette": 0.1309538710077291
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 3,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.1648009999998976,
+        "fold_scores": [],
+        "mean_score": 0.15071266419774476,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 893,
+            "1": 463,
+            "2": 2559,
+            "3": 1085
+          },
+          "davies_bouldin": 1.9424576511886742,
+          "n_clusters": 4,
+          "silhouette": 0.15071266419774476
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 4,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.35350289999996676,
+        "fold_scores": [],
+        "mean_score": 0.15071266419774476,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 893,
+            "1": 463,
+            "2": 2559,
+            "3": 1085
+          },
+          "davies_bouldin": 1.9424576511886742,
+          "n_clusters": 4,
+          "silhouette": 0.15071266419774476
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 4,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.1949526999999307,
+        "fold_scores": [],
+        "mean_score": 0.15155297157506084,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 589,
+            "1": 445,
+            "2": 2345,
+            "3": 766,
+            "4": 855
+          },
+          "davies_bouldin": 1.7863792146222521,
+          "n_clusters": 5,
+          "silhouette": 0.15155297157506084
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 5,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.34160289999999804,
+        "fold_scores": [],
+        "mean_score": 0.14071777628635668,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 1153,
+            "1": 645,
+            "2": 459,
+            "3": 1898,
+            "4": 845
+          },
+          "davies_bouldin": 1.8626666719582734,
+          "n_clusters": 5,
+          "silhouette": 0.14071777628635668
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 5,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.21252929999991466,
+        "fold_scores": [],
+        "mean_score": 0.1281661354405302,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 390,
+            "1": 444,
+            "2": 1453,
+            "3": 606,
+            "4": 1253,
+            "5": 854
+          },
+          "davies_bouldin": 1.864454938272986,
+          "n_clusters": 6,
+          "silhouette": 0.1281661354405302
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 6,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.32517809999990277,
+        "fold_scores": [],
+        "mean_score": 0.1281661354405302,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 390,
+            "1": 444,
+            "2": 1453,
+            "3": 606,
+            "4": 1253,
+            "5": 854
+          },
+          "davies_bouldin": 1.864454938272986,
+          "n_clusters": 6,
+          "silhouette": 0.1281661354405302
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 6,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.16496310000002268,
+        "fold_scores": [],
+        "mean_score": 0.1292104522411357,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 414,
+            "1": 378,
+            "2": 1184,
+            "3": 941,
+            "4": 362,
+            "5": 557,
+            "6": 352,
+            "7": 812
+          },
+          "davies_bouldin": 1.7125752432822803,
+          "n_clusters": 8,
+          "silhouette": 0.1292104522411357
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 8,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.30048020000003817,
+        "fold_scores": [],
+        "mean_score": 0.1292104522411357,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 414,
+            "1": 378,
+            "2": 1184,
+            "3": 941,
+            "4": 362,
+            "5": 557,
+            "6": 352,
+            "7": 812
+          },
+          "davies_bouldin": 1.7125752432822803,
+          "n_clusters": 8,
+          "silhouette": 0.1292104522411357
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 8,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.19735179999997854,
+        "fold_scores": [],
+        "mean_score": 0.12436375335061087,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 139,
+            "1": 51,
+            "2": 718,
+            "3": 508,
+            "4": 707,
+            "5": 368,
+            "6": 523,
+            "7": 465,
+            "8": 428,
+            "9": 1093
+          },
+          "davies_bouldin": 1.7446870586653644,
+          "n_clusters": 10,
+          "silhouette": 0.12436375335061087
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 10,
+          "n_init": 10
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      },
+      {
+        "fit_seconds": 0.3729229000000487,
+        "fold_scores": [],
+        "mean_score": 0.12436375335061087,
+        "metrics": {
+          "cluster_sizes": {
+            "0": 139,
+            "1": 51,
+            "2": 718,
+            "3": 508,
+            "4": 707,
+            "5": 368,
+            "6": 523,
+            "7": 465,
+            "8": 428,
+            "9": 1093
+          },
+          "davies_bouldin": 1.7446870586653644,
+          "n_clusters": 10,
+          "silhouette": 0.12436375335061087
+        },
+        "params": {
+          "init": "random",
+          "n_clusters": 10,
+          "n_init": 20
+        },
+        "reason": null,
+        "sample_id": "common_sample",
+        "status": "ok",
+        "std_score": null
+      }
+    ],
+    "fit_seconds": 7.561856099999659,
+    "method": "systematic",
+    "model": "kmeans",
+    "optimization_metric": "silhouette",
+    "representation": "original",
+    "search_space": {
+      "init": [
+        "k-means++",
+        "random"
+      ],
+      "n_clusters": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        10
+      ],
+      "n_init": [
+        10,
+        20
+      ]
+    },
+    "split_hash": "27999229766a75c1d0a9c99b8626b942acf7c2b237c1cda3e6a51712070c7fa9",
+    "task": "clustering"
+  }
+]

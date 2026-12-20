@@ -1,0 +1,19 @@
+{
+    "duplicate_count": 25902,
+    "invalid_counts": {
+        "LeadTime": 0,
+        "StaysInWeekendNights": 0,
+        "StaysInWeekNights": 0,
+        "Adults": 0,
+        "Children": 0,
+        "Babies": 0,
+        "PreviousCancellations": 0,
+        "PreviousBookingsNotCanceled": 0,
+        "BookingChanges": 0,
+        "DaysInWaitingList": 0,
+        "RequiredCarParkingSpaces": 0,
+        "TotalOfSpecialRequests": 0
+    },
+    "outlier_policy": "No statistical outlier removal or clipping.",
+    "scope": "raw_and_deduplicated"
+}

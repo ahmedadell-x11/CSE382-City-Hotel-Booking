@@ -1,0 +1,57 @@
+
+# Approved regression input features.
+numeric_features:
+  - LeadTime
+  - ArrivalDateYear
+  - ArrivalDateWeekNumber
+  - ArrivalDateDayOfMonth
+  - StaysInWeekendNights
+  - StaysInWeekNights
+  - Adults
+  - Children
+  - Babies
+  - PreviousCancellations
+  - PreviousBookingsNotCanceled
+
+categorical_features:
+  - ArrivalDateMonth
+  - Meal
+  - Country
+  - MarketSegment
+  - DistributionChannel
+  - IsRepeatedGuest
+  - ReservedRoomType
+
+# Milestone 1 reference model.
+baseline_model: ridge
+
+# Untuned model configurations.
+models:
+  ridge:
+    alpha: 1.0
+    fit_intercept: true
+
+  decision_tree:
+    random_state: 42
+
+  random_forest:
+    n_estimators: 100
+    random_state: 42
+    n_jobs: 1
+
+# Hyperparameter search spaces for Milestone 2.
+search_spaces:
+  ridge:
+    alpha: [0.01, 0.1, 1, 10, 100]
+    fit_intercept: [true, false]
+
+  decision_tree:
+    max_depth: [5, 10, 20, null]
+    min_samples_split: [2, 10, 30]
+    min_samples_leaf: [1, 5, 20]
+
+  random_forest:
+    n_estimators: [100, 200]
+    max_depth: [10, 20, null]
+    max_features: [0.5, 1.0]
+    min_samples_leaf: [1, 5, 10]
