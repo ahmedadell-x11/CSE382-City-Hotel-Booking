@@ -1,0 +1,38 @@
+{
+  "task": "classification",
+  "selected": {
+    "model": "random_forest",
+    "configuration": "tuned",
+    "representation": "original",
+    "params": {
+      "class_weight": "balanced",
+      "max_depth": 20,
+      "max_features": "sqrt",
+      "n_estimators": 100,
+      "n_jobs": 1,
+      "random_state": 42
+    }
+  },
+  "evaluation_split": "test",
+  "sample_count": 8015,
+  "decision_threshold": 0.5,
+  "metrics": {
+    "accuracy": 0.6910792264504055,
+    "precision": 0.49113197704747,
+    "recall": 0.7819767441860465,
+    "f1": 0.6033322652995835,
+    "roc_auc": 0.8025144841492038,
+    "pr_auc": 0.6411858574411817,
+    "confusion_matrix": [
+      [
+        3656,
+        1951
+      ],
+      [
+        525,
+        1883
+      ]
+    ]
+  },
+  "test_evaluated": true
+}

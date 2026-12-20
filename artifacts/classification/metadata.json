@@ -1,0 +1,47 @@
+{
+  "artifact_sha256": "C15BBC912101BFB16B9DD803D09458F2CACBBBAA8BF2B31F616C0BEEC867990E",
+  "classes": [
+    0,
+    1
+  ],
+  "decision_threshold": 0.5,
+  "feature_columns": [
+    "LeadTime",
+    "ArrivalDateYear",
+    "ArrivalDateWeekNumber",
+    "ArrivalDateDayOfMonth",
+    "StaysInWeekendNights",
+    "StaysInWeekNights",
+    "Adults",
+    "Children",
+    "Babies",
+    "PreviousCancellations",
+    "PreviousBookingsNotCanceled",
+    "ArrivalDateMonth",
+    "Meal",
+    "Country",
+    "MarketSegment",
+    "DistributionChannel",
+    "IsRepeatedGuest",
+    "ReservedRoomType"
+  ],
+  "schema_version": 1,
+  "selected": {
+    "configuration": "tuned",
+    "model": "random_forest",
+    "params": {
+      "class_weight": "balanced",
+      "max_depth": 20,
+      "max_features": "sqrt",
+      "n_estimators": 100,
+      "n_jobs": 1,
+      "random_state": 42
+    },
+    "representation": "original"
+  },
+  "sklearn_version": "1.5.2",
+  "target": "IsCanceled",
+  "task": "classification",
+  "test_evaluated": true,
+  "training_rows": 45413
+}

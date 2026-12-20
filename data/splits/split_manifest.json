@@ -1,0 +1,19 @@
+{
+  "dataset_sha256": "6796f5b9b2b9e7281662b29730fc2880f8e614107d0d14d09be2ede1a6e605a4",
+  "cleaning_policy": "deterministic_v1_drop_exact",
+  "feature_schema_version": 1,
+  "strategy": "stratified_random",
+  "seed": 42,
+  "cv_folds": 5,
+  "ratios": {
+    "train": 0.7,
+    "validation": 0.15,
+    "test": 0.15
+  },
+  "row_counts": {
+    "train": 37399,
+    "validation": 8014,
+    "test": 8015
+  },
+  "split_hash": "48c94477bf56ce246d372cf80f73ec4f911017e6b7eed12bd24c53d8a1539fcd"
+}
